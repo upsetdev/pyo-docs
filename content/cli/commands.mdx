@@ -184,6 +184,9 @@ Options:
   -y, --yes
           Don't ask: deploy the Compose file (and delete with --prune), or go ahead with a very large replica change
 
+      --ref <TAG|DIGEST>
+          For a service that runs an image: deploy this tag (v1.2.3) or digest (sha256:…) of its image, and keep it as the service's
+
   -h, --help
           Print help (see a summary with '-h')
 
@@ -1319,6 +1322,7 @@ Options:
       --back               Move it back from the tunnel. Not for a name under the tunnel's default domain
       --token <TOKEN>      An API key, for CI (default: the one `pyo login` saved) [env: PYO_API_KEY]
       --no-restore         Moving back: don't put back the records the tunnel replaced
+      --finish             Finish now: close the direct path without waiting for Cloudflare. Visitors it still sends the old way get 404. Owners and admins
   -s, --service <SERVICE>  The service: a name ("api", "shop/api") or id. Default: pyo.jsonc's
   -h, --help               Print help
   -V, --version            Print version
