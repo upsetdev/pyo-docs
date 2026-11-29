@@ -124,6 +124,7 @@ The dashboard fills in the options that join the server. These change how it ins
 | Option | What it does |
 | --- | --- |
 | `--version X` | The Pyo release whose sandbox files to install, like `0.4.2`. |
+| `--dev-commit C` | For a development build of Pyo: the files CI published for commit `C` on `dev`, instead of a release's. Their `release.json` must be signed by Pyo's development workflow on `dev` and name that commit, and the files must match the SHA-256 it lists. A development build's command uses it in place of `--version`. |
 | `--bundle FILE` | Sandbox files from a file or URL instead of the release. Also `PYO_SANDBOX_BUNDLE`. They're checked against `--bundle-sha256`, or else against the signed `release.json` of `--version`. |
 | `--bundle-sha256 SUM` | The SHA-256 to check `--bundle` against. Also `PYO_SANDBOX_BUNDLE_SHA256`. |
 | `--gvisor-bundle X` | gVisor's files from a file or URL instead of the release, for a server without KVM. Also `PYO_SANDBOX_GVISOR_BUNDLE`. They're checked against the signed `release.json` of `--version`. |
