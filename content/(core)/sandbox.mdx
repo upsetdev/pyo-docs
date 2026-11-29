@@ -18,11 +18,14 @@ Sandboxes run on their own **sandbox servers**, outside your clusters and build 
 
 On a server with KVM, each sandbox is its own <Term tip="A very small virtual machine that boots in milliseconds, with its own kernel.">microVM</Term> on [Firecracker](https://firecracker-microvm.github.io), with its own kernel. On a server without KVM, like a cloud VPS, each sandbox runs under [gVisor](https://gvisor.dev), which gives it a kernel of its own in user space. Sandboxes never run as plain containers.
 
-Your code asks Pyo to create a sandbox, then talks to the sandbox server directly to run commands and move files, with a short-lived token Pyo signs. Pyo isn't in the way of each command, and sandboxes keep working while Pyo itself restarts.
+Your code asks Pyo to create a sandbox, then runs commands and moves files with a short-lived token Pyo signs. Where those calls go depends on the sandbox server:
+
+- **With Tailscale**, the server answers on your [tailnet](/docs/tailscale), and your code talks to it directly. So the code that runs commands in a sandbox, and the browser you open its terminal in, need to be on your tailnet too. Pyo isn't in the way of each command.
+- **Without Tailscale**, the calls go through Pyo. They work from anywhere that reaches Pyo. See [Without Tailscale](#without-tailscale).
+
+Tailscale is optional. Sandboxes keep running while Pyo itself restarts. Only the ports you open are on the web.
 
 The sandbox server gets its work from Pyo over HTTPS. Pyo never connects to it. See [How Pyo and the server talk](#how-pyo-and-the-server-talk).
-
-The sandbox server answers on your [tailnet](/docs/tailscale). So the code that runs commands in a sandbox, and the browser you open its terminal in, need to be on your tailnet too. Only the ports you open are on the web.
 
 ### KVM or gVisor
 
@@ -57,12 +60,10 @@ Sandboxes on gVisor run the same templates and have the same commands, files, te
 
 Sandbox servers aren't available on Pyo Cloud yet.
 
-Open **Sandboxes** in the dashboard and choose **Add a sandbox server**. Team owners and admins can add one. There are two ways:
+Open **Sandboxes** in the dashboard, choose **New sandbox**, then **Add server**. A team with no sandboxes and no sandbox server yet also has **Add a sandbox server** on that page. Team owners and admins can add one. There are two ways:
 
-- **Cloud provider.** Pyo buys a server for you and sets it up.
-- **Command line.** You run one command on a server you have.
-
-Either way you need [Tailscale](/docs/tailscale) set up in Pyo, since sandbox servers join over your tailnet.
+- **Cloud provider.** Pyo buys a server for you and sets it up. It needs [Tailscale](/docs/tailscale) set up in Pyo.
+- **Command line.** You run one command on a server you have. It works with Tailscale or [without it](#without-tailscale).
 
 ### Cloud provider
 
@@ -87,21 +88,36 @@ A server of your own needs:
 - KVM for Firecracker, or else root for gVisor
 - a machine of its own. A machine with k3s on it is turned away.
 
-Choose **Command line**, or use the CLI:
+Choose **Command line**. The form shows the command at once, under **Name** and **Edge domain**:
+
+1. Change the name if you like, and give the server an [edge domain](#edge-domain) if you want sandbox ports on the web. The command follows both fields as you type.
+2. Copy the command and run it on the new machine as root.
+3. The form says **Waiting for sbx-1 to join…**, then that the server is ready. **New sandbox** then creates a sandbox on it.
+
+The command works once, for 15 minutes. When it expires, the form says **This command expired**. Choose **Get a new command** for a fresh one. Each change of a field makes a new command too, and the one before stops working.
+
+To leave before the server joins:
+
+- **Cancel** takes the server back. Nothing is left of it in Pyo.
+- **Finish later** keeps the server and opens it on the **Clusters** page. Run the command you copied before it expires, or choose **Reset access** there for a new one.
+
+Leaving the page any other way takes the server back too. One that's still there is removed a day after its last command expired, unless it joined.
+
+The CLI gives the same command:
 
 ```bash
 pyo sandbox servers add sbx-1
 ```
 
-Pyo gives you a command to run on the new machine as root. It looks like this:
+With Tailscale, the command looks like this:
 
 ```bash
-curl -fsSL https://pyo.dev/v/0.52.0/sandbox.sh | bash -s -- \
+curl -fsSL https://pyo.dev/v/0.52.1/sandbox.sh | bash -s -- \
   --pyo-url https://pyo.tail1234.ts.net --server sbs_abc123 --name sbx-1 \
-  --code 9f2c... --tailscale-key tskey-auth-... --command-key Qm9h... --version 0.52.0
+  --code 9f2c... --tailscale-key tskey-auth-... --command-key Qm9h... --version 0.52.1
 ```
 
-It joins your tailnet, gets an HTTPS certificate for its name there, installs the daemon, Firecracker and the guest kernel, checks what the server can run and joins Pyo. A server without KVM gets gVisor too, and is checked again. The join code works once, for 15 minutes. When it expires, the dashboard says **This command expired**. Choose **Get a new command** for a fresh one, and the old one stops working.
+It joins your tailnet, gets an HTTPS certificate for its name there, installs the daemon, Firecracker and the guest kernel, checks what the server can run and joins Pyo. A server without KVM gets gVisor too, and is checked again.
 
 The server reaches Pyo at Pyo's address on your tailnet. A team with a tailnet of its own reaches Pyo at its public address instead. If Pyo has none, adding the server says so. Turn on **Public dashboard** on the [Tailscale](/docs/tailscale#closing-the-public-dashboard) card first.
 
@@ -112,6 +128,82 @@ The server's daemon answers only on your tailnet, at `https://<name>.<tailnet>.t
 With ufw active, `sandbox.sh` opens 7443 on `tailscale0` and closes 7070, which Pyo used before 0.52.0.
 
 Sandbox servers show on the **Clusters** page as their own group, with their runtime, CPUs, memory, disk and sandboxes.
+
+### Without Tailscale
+
+A sandbox server needs no Tailscale and no cluster. Nobody picks how a server joins. Pyo picks each time it makes a join command:
+
+- **With Tailscale**, when your team has Tailscale set up, or Pyo's own server is on a tailnet.
+- **Without Tailscale**, when neither is.
+
+The form then says "Without Tailscale, the terminal and files go through Pyo. The desktop needs Tailscale." The command has `--no-tailscale` in place of `--tailscale-key`:
+
+```bash
+curl -fsSL https://pyo.dev/v/0.52.1/sandbox.sh | bash -s -- \
+  --pyo-url https://pyo.example --server sbs_abc123 --name sbx-1 \
+  --code 9f2c... --no-tailscale --command-key Qm9h... --version 0.52.1
+```
+
+It installs and changes nothing of Tailscale. The server joins Pyo with its one-time code alone, at Pyo's public HTTPS address. If Pyo has none, adding the server says "Pyo has no HTTPS address this server can reach. Open the public dashboard or set up Tailscale, then add the server again."
+
+Nothing on the server listens for browsers and SDKs. The server opens its own connections to Pyo and takes their calls there. With ufw active, `sandbox.sh` opens only 80 and 443, for the edge. The script ends with "The terminal and files open in Pyo."
+
+The **Clusters** page shows **Through Pyo** where a server's tailnet name would be. So does a sandbox's page.
+
+### What works without Tailscale
+
+| | Without Tailscale |
+| --- | --- |
+| Creating, pausing, resuming and deleting sandboxes | Works |
+| Commands, files, the terminal and port calls, from the dashboard, the [SDK](#typescript-sdk) and the [CLI](#cli) | Work, through Pyo |
+| [MCP](#mcp) tools | Work, through Pyo as before |
+| Opened ports on the [edge domain](#edge-domain) | Work, straight to the server on ports 80 and 443 |
+| `base`, `desktop` and templates from public images | Work |
+| The desktop and **Browser** | Need Tailscale |
+| A sandbox's private web pages at `/v1/sandboxes/{id}/web/{port}/` | Need Tailscale |
+| Templates from [Pyo's registry](/docs/registries#push-your-own-images) | Need Tailscale. The registry is on Pyo's tailnet |
+| A server from a [cloud provider](#cloud-provider) | Needs Tailscale |
+
+On a sandbox whose server has no Tailscale, the desktop buttons are off and say **Needs Tailscale**.
+
+A web page on another origin than Pyo's can't make calls through Pyo. To call a sandbox from a browser page of your own, the server needs Tailscale.
+
+### What passes through Pyo
+
+For a server without Tailscale, the bytes of each terminal, command and file call pass through Pyo. With Tailscale they go from your device to the server over your tailnet, and Pyo never carries them.
+
+To keep Pyo out of that path, set up [Tailscale](/docs/tailscale), then [move the server onto your tailnet](#move-a-server-onto-your-tailnet).
+
+Pyo takes only the sandbox's token on these calls, and checks it before it asks the server anything. The server checks the token again. Pyo answers with headers of its own, so a browser never renders or runs what a sandbox sends back.
+
+Without Tailscale, the one-time code alone guards the join. With Tailscale, Pyo also checks that your tailnet lists the server. Someone who gets a code before you run the command could join a machine of their own with it. Your server's join then fails. Choose **Reset access** on the server and run the new command.
+
+### Limits through Pyo
+
+| Limit | Value |
+| --- | --- |
+| A request or response body | 64 MiB |
+| A call | 10 minutes |
+| A terminal or other WebSocket | 4 hours |
+| Calls open at once, for a server | 64 |
+| Calls a minute, for a sandbox | 600 |
+| Calls a minute, for a server | 1,800 |
+
+Pyo waits 20 seconds for the server to take a call. Then it answers "The sandbox server didn't answer. Is it online?" The dashboard says "Can't reach the sandbox server. Is it online?"
+
+A request over 64 MiB is refused. A response over it is cut off. Over 64 open calls, Pyo answers "This sandbox server has too many calls open through Pyo. Try again in a moment."
+
+### Move a server onto your tailnet
+
+1. Set up [Tailscale](/docs/tailscale) for your team on **Integrations**.
+2. On the **Clusters** page, choose **Reset access** on the server's menu. Pyo stops taking the server's key at once and shows a new command, now with `--tailscale-key`.
+3. Run the command on the server as root. It installs Tailscale, joins your tailnet, gets the server's HTTPS certificate and joins Pyo again.
+
+Its sandboxes keep running. The terminal, files and desktop then open on your tailnet.
+
+It works the other way too. When there's no Tailscale any more, **Reset access** gives a command with `--no-tailscale`. It removes the server's certificate and its renewal timer. Tailscale itself stays on the machine.
+
+If Tailscale is set up but can't be used, like when the cluster that keeps it is offline, Pyo doesn't add the server without Tailscale. It says what's wrong instead.
 
 ### How the files are checked
 
@@ -129,11 +221,12 @@ The dashboard fills in the options that join the server. These change how it ins
 | `--bundle-sha256 SUM` | The SHA-256 to check `--bundle` against. Also `PYO_SANDBOX_BUNDLE_SHA256`. |
 | `--gvisor-bundle X` | gVisor's files from a file or URL instead of the release, for a server without KVM. Also `PYO_SANDBOX_GVISOR_BUNDLE`. They're checked against the signed `release.json` of `--version`. |
 | `--dev` | Skip the check, for files you built yourself. Also `PYO_SANDBOX_DEV=1`. |
+| `--no-tailscale` | Join Pyo with the code alone, in place of `--tailscale-key`. Nothing of Tailscale is installed or changed. Pyo adds it to the command when there's no Tailscale. It can't go with `--tailscale-key`. See [Without Tailscale](#without-tailscale). |
 | `--edge-domain D` | Serve sandbox ports at `<port>-<sandbox>.D` on ports 80 and 443. Also `PYO_SANDBOX_EDGE_DOMAIN`. See [Edge domain](#edge-domain). |
 | `--edge-cert FILE` | The certificate for `*.D`, as PEM with the full chain. Default `/etc/pyo-sandbox/edge/cert.pem`. |
 | `--edge-key FILE` | Its private key. Default `/etc/pyo-sandbox/edge/key.pem`. |
 
-To update the daemon, run the command again with a newer `--version`. A server that has joined needs no code then, and running sandboxes keep running. A gVisor server gets the release's gVisor too.
+To update the daemon, run the command again with a newer `--version`. A server that has joined needs no code then, and running sandboxes keep running. It keeps the way it joined, with or without Tailscale. A gVisor server gets the release's gVisor too.
 
 To take Pyo off the server, remove it on the **Clusters** page or with `pyo sandbox servers rm`. Pyo stops taking the server's key at once. Its sandboxes keep running there until their lifetime ends, or until you run this on it:
 
@@ -145,16 +238,16 @@ Its sandboxes end. Tailscale stays.
 
 ### How Pyo and the server talk
 
-- **The join.** The server makes a key of its own and joins Pyo with the one-time code. Pyo takes the join only from a server your tailnet lists as one of Pyo's.
+- **The join.** The server makes a key of its own and joins Pyo with the one-time code. With Tailscale, Pyo takes the join only from a server your tailnet lists as one of Pyo's. [Without Tailscale](#what-passes-through-pyo), the code alone guards it.
 - **Its work.** The server asks Pyo for its commands and sends back their results and a report every 15 seconds. It signs each request with its key. The key opens only that server's commands, and lasts a day. The server renews it by itself.
 - **Signed commands.** Pyo signs each command with its own key, for that one server. The server checks the signature, the server it names and that it's new before it runs it. It takes Pyo's key from the command you ran.
-- **Reset access.** Choose **Reset access** on the server's menu on the **Clusters** page. Pyo stops taking the server's key at once, and gives you a new command for the same server. Its sandboxes keep running. Run the command on the server to join it again.
+- **Reset access.** Choose **Reset access** on the server's menu on the **Clusters** page. Pyo stops taking the server's key at once, and gives you a new command for the same server. Its sandboxes keep running. Run the command on the server to join it again. The new command joins it on your tailnet when there's Tailscale, without it otherwise. So it also [moves a server onto your tailnet](#move-a-server-onto-your-tailnet).
 
 ### Update a server
 
 A sandbox server that joined before Pyo 0.52.0 needs an update. Pyo no longer reaches it the old way, so it takes no commands until you update it. The **Clusters** page shows **Needs update** and "This server needs an update. Press Update to reconnect it." Each sandbox on it shows the same. Until then, creating, deleting, pausing or resuming its sandboxes, opening their ports, the terminal, files and the desktop all say so. Its sandboxes keep running.
 
-Choose **Update** on the server or on one of its sandboxes. Pyo shows a command for the same server. Run it on the server as root. The server joins over HTTPS and takes commands again, and its sandboxes keep running. `pyo sandbox servers ls` shows **needs update** for such a server.
+Choose **Update** on the server or on one of its sandboxes. Pyo shows a command for the same server. Run it on the server as root. The server joins over HTTPS and takes commands again, and its sandboxes keep running. The command joins it on your tailnet when there's Tailscale, [without it](#without-tailscale) otherwise. `pyo sandbox servers ls` shows **needs update** for such a server.
 
 A command with `--pyo` no longer works. Running it, or updating such a server with `--version` alone, says to press **Update** in Pyo.
 
@@ -202,7 +295,7 @@ Commands run as root in `/root`. pip installs into the system Python, since a sa
 
 `desktop` is `base` with a desktop and a browser, for agents that use a browser and for people who want to watch them. Its sandboxes get 2 CPUs and 2 GiB of memory unless you ask for more.
 
-- **The screen:** a desktop you watch and use in your browser, served by voxl on port 6080 inside the sandbox. Choose **Desktop** in the sandboxes list or **Open desktop** on the sandbox's page. It opens over HTTPS on your tailnet, so it needs [Tailscale](/docs/tailscale) set up in Pyo. Until then, **Open desktop** is greyed out.
+- **The screen:** a desktop you watch and use in your browser, served by voxl on port 6080 inside the sandbox. Choose **Desktop** in the sandboxes list or **Open desktop** on the sandbox's page. It opens over HTTPS on your tailnet, so it needs [Tailscale](/docs/tailscale) set up in Pyo. Until then, **Open desktop** is greyed out. On a server that joined [without Tailscale](#without-tailscale) it says **Needs Tailscale**. Set up Tailscale, then choose **Reset access** on the server.
 - **The browser:** Google Chrome on x86-64 and Chromium on arm64. Drive it over the Chrome DevTools Protocol at `127.0.0.1:9222` inside the sandbox, with Playwright or Puppeteer. **Browser** in the sandboxes list opens the screen with the browser in front.
 
 Nothing starts until it's used: the first look at the screen or the first CDP connection starts the desktop, then the browser.
@@ -241,7 +334,7 @@ Make a template from any image:
 pyo sandbox templates create node-22 node:22
 ```
 
-The image can be public on any registry, or in [Pyo's registry](/docs/registries#push-your-own-images). Every sandbox server that may use the template pulls the image and unpacks it. A Firecracker server then boots it once and saves a snapshot to start sandboxes from. A gVisor server starts each sandbox from the unpacked disk. A template is ready once one server has it. Each template shows its state on each server: pending, building (pulling, unpacking or snapshotting), ready or failed, with its size once ready.
+The image can be public on any registry, or in [Pyo's registry](/docs/registries#push-your-own-images). A server without Tailscale can't pull from Pyo's registry, which is on Pyo's tailnet. Every sandbox server that may use the template pulls the image and unpacks it. A Firecracker server then boots it once and saves a snapshot to start sandboxes from. A gVisor server starts each sandbox from the unpacked disk. A template is ready once one server has it. Each template shows its state on each server: pending, building (pulling, unpacking or snapshotting), ready or failed, with its size once ready.
 
 To add your own tools to `base`, build on its image and push the result to Pyo's registry:
 
@@ -276,7 +369,7 @@ Sandboxes get addresses from `198.18.0.0/16`, a range nothing routes. If that ov
 
 ### Docker and ufw on the server
 
-Docker and ufw set the server's forwarding policy to drop. When it is, the daemon adds two rules of its own, to `DOCKER-USER` when Docker made it, or else to `FORWARD`, so sandbox traffic gets out and its replies come back. It never changes the policy itself. With ufw active, `sandbox.sh` also opens the daemon's port on `tailscale0`, and ports 80 and 443 for the edge. Any other firewall in front of the server needs 80 and 443 open too.
+Docker and ufw set the server's forwarding policy to drop. When it is, the daemon adds two rules of its own, to `DOCKER-USER` when Docker made it, or else to `FORWARD`, so sandbox traffic gets out and its replies come back. It never changes the policy itself. With ufw active, `sandbox.sh` also opens the daemon's port on `tailscale0`, and ports 80 and 443 for the edge. Without Tailscale it opens only 80 and 443. Any other firewall in front of the server needs 80 and 443 open too.
 
 ## Limits
 
@@ -357,6 +450,16 @@ await sbx.delete();
 
 The token for the sandbox server lasts an hour. The SDK gets a new one from Pyo five minutes before it runs out. To use a sandbox from a browser without an API key, your backend passes on `sbx.connection()` and refreshes the token for it.
 
+The SDK builds every call from the connection's `url`, so the same code works on both kinds of server. The [API](/docs/api/reference/sandboxes/create-sandbox) gives the same `connection`:
+
+| Field | With Tailscale | Without Tailscale |
+| --- | --- | --- |
+| `url` | The server's address on your tailnet, like `https://sbx-1.tail1234.ts.net:7443` | An address on Pyo itself, under the address you reached Pyo at |
+| `webUrl` | The same as `url`, for the desktop and web pages | Left out |
+| `throughPyo` | Left out | `true` |
+
+Lists of sandboxes have `url` and `throughPyo` too. A server without Tailscale has no `tailnetName` in the list of servers. Through Pyo, the [limits](#limits-through-pyo) above apply, and a browser page on another origin can't make the calls.
+
 The SDK also has ready-made tools for the Claude API and the Vercel AI SDK. See its [README](https://github.com/upsetdev/pyo-sandbox-js) for every option.
 
 ### MCP
@@ -389,11 +492,11 @@ pyo sandbox ports open sbx_abc123 3000
 pyo sandbox rm sbx_abc123
 ```
 
-`pyo sandbox create` starts from `base`. Name a template to start from another one, like `pyo sandbox create node-22`, and pick the server with `--server sandbox-1`. `--ttl` takes a lifetime like `30m`, `6h` or `7d`, or `none` to keep it until you delete it. It also has `ls`, `get`, `rename`, `pause`, `resume`, `extend` and `token`, and `servers` and `templates` to manage those. `exec`, `shell` and `cp` reach the sandbox server directly, so they need your tailnet. See the [command reference](/docs/cli/commands#pyo-sandbox).
+`pyo sandbox create` starts from `base`. Name a template to start from another one, like `pyo sandbox create node-22`, and pick the server with `--server sandbox-1`. `--ttl` takes a lifetime like `30m`, `6h` or `7d`, or `none` to keep it until you delete it. It also has `ls`, `get`, `rename`, `pause`, `resume`, `extend` and `token`, and `servers` and `templates` to manage those. `exec`, `shell` and `cp` call the sandbox server at its connection's address. With Tailscale that's on your tailnet, so they need your tailnet. Without it they go through Pyo. See the [command reference](/docs/cli/commands#pyo-sandbox).
 
 ### Dashboard
 
-The **Sandboxes** page lists your sandboxes by name, with a search. A running sandbox has **Terminal** right in the list, and a desktop sandbox has **Desktop** and **Browser** too. **New sandbox** creates one, and shows the same choices as SDK code, ready to copy. Its **Server** field is **Any server** by default, and lists each server with its runtime and free memory. Its **Lifetime** goes from 5 minutes up to the team's longest, or **No limit** when the team allows it. **Sandbox templates** has a **Use** button on each template that opens **New sandbox** on it. A sandbox's page has its **Overview** with its ports, a **Terminal**, its **Files**, the **Commands** it ran and its **Metrics**.
+The **Sandboxes** page lists your sandboxes by name, with a search. A running sandbox has **Terminal** right in the list, and a desktop sandbox has **Desktop** and **Browser** too. The **New sandbox** button in the page's header opens a menu with **New sandbox** and **Add server**. **New sandbox** creates one, and shows the same choices as SDK code, ready to copy. Its **Server** field is **Any server** by default, and lists each server with its runtime and free memory. Its **Lifetime** goes from 5 minutes up to the team's longest, or **No limit** when the team allows it. **Sandbox templates** has a **Use** button on each template that opens **New sandbox** on it. A sandbox's page has its **Overview** with its ports, a **Terminal**, its **Files**, the **Commands** it ran and its **Metrics**.
 
 ## Planned
 
