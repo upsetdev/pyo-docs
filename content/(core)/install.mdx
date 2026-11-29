@@ -109,13 +109,14 @@ A server behind a router's NAT, like one at home, has no HTTPS address of its ow
 
 ## Where images come from
 
-Pyo's own images are on ghcr.io, like `ghcr.io/upsetdev/pyo-agent`, with a copy of each under the same name on Docker Hub, like `docker.io/upsetdev/pyo-agent`. Both copies have the same digest. The images of other projects Pyo runs, like PostgreSQL, Envoy and cloudflared, come from Docker Hub. Every image is pinned by digest. [IMAGES.md](https://github.com/upsetdev/pyo/blob/main/IMAGES.md) lists them all.
+Pyo's own images are on ghcr.io, like `ghcr.io/upsetdev/pyo-agent`, with a copy of each under the same name on Docker Hub, like `docker.io/upsetdev/pyo-agent`. Both copies have the same digest. Most images of other projects Pyo runs, like PostgreSQL, Envoy and cloudflared, come from Docker Hub, pinned by digest. The database operators' images (CloudNativePG and MOCO) come from ghcr.io. cert-manager comes from its own Helm chart at a pinned version, with its images on quay.io. Neither of these falls back to Docker Hub. [IMAGES.md](https://github.com/upsetdev/pyo/blob/main/IMAGES.md) lists them all.
 
 If your servers reach the internet through an allow-list, allow these hosts on port 443:
 
 | Host | For |
 | --- | --- |
-| `ghcr.io`, `pkg-containers.githubusercontent.com` | Pyo's images |
+| `ghcr.io`, `pkg-containers.githubusercontent.com` | Pyo's images, and the database operators' |
+| `charts.jetstack.io`, `quay.io` | cert-manager's chart and images |
 | `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` | Docker Hub: other projects' images, and the copy of Pyo's |
 
 Before it changes anything, the installer pulls every image the release starts. Each registry gets 3 tries, a few seconds apart. It prints one line per image, like `Pulled pyo from Docker Hub (ghcr.io didn't answer)`. If an image can't be pulled, it stops and says why, and Pyo stays as it was.
