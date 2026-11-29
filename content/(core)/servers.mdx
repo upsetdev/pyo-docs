@@ -9,6 +9,30 @@ Open a cluster and add a server. Pyo gives you a command to run on the new machi
 
 Or let Pyo make the server for you at [Hetzner](/docs/hetzner).
 
+### Servers joined before 0.52.1
+
+From 0.52.1, a server pulls Pyo's images from Docker Hub when ghcr.io is down (see [Where images come from](/docs/install#where-images-come-from)). The join command sets that up on new servers. **Refresh this cluster** sets it up on the cluster's first server only. A server that joined before 0.52.1 still pulls from ghcr.io only.
+
+To give it the fallback, run this as root on each such server. It adds Pyo's `ghcr.io` entry to `/etc/rancher/k3s/registries.yaml`, the same entry the join command writes, unless the file has a `ghcr.io` entry already. Then k3s-agent restarts once. Containers keep running.
+
+```sh
+F=/etc/rancher/k3s/registries.yaml
+if grep -qs '"ghcr.io"' "$F"; then echo "ghcr.io is there already"; else
+  grep -qs '^mirrors:' "$F" || echo 'mirrors:' >> "$F"
+  sed -i '/^mirrors:/a\
+  "ghcr.io":\
+    endpoint:\
+      - "https://ghcr.io:443"\
+      - "https://registry-1.docker.io"\
+    rewrite:\
+      "^(upsetdev/pyo(?:-[a-z0-9._-]+)?)$|^(.+)$": "${1}${2}${2}"' "$F"
+  chmod 600 "$F"
+  systemctl restart k3s-agent
+fi
+```
+
+The rewrite keeps every other ghcr.io image off Docker Hub. Only `upsetdev/pyo` and `upsetdev/pyo-*` can come from there. Removing the server and adding it again also works, but its workloads move.
+
 ## Tags
 
 Add tags to servers, like `gpu`. You can then [place](/docs/scaling#choosing-where-services-run) services by tag, region or server name.

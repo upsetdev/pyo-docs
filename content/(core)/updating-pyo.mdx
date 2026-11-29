@@ -13,6 +13,8 @@ When a new release is out, admins see a dot on **Settings** and on **Updates**.
 
 Pyo only uses a release whose `release.json` is signed by Pyo's own release workflow (a [Sigstore](https://www.sigstore.dev) signature). If the signature is missing or doesn't match, the check fails and nothing is installed. A mirror set with `PYO_UPDATE_SOURCE` has to serve the release's signature too.
 
+When GitHub can't send the release's `release.json` or its signature, Pyo uses the copy `api.pyo.dev` keeps, and checks its signature the same way. See [When GitHub is down](/docs/install#when-github-is-down).
+
 To stop checking, turn off **Look for new releases**. On a server that can't reach GitHub, set `PYO_UPDATE_CHECK=off`, or point `PYO_UPDATE_SOURCE` at a mirror. See the [system reference](/docs/system-reference#updates).
 
 ## Usage counts
@@ -32,7 +34,7 @@ Choose **Update now** to see the release before it starts:
 - **Before you update:** anything you need to know first, if the release has it.
 - **What changes:** Pyo itself, each cluster's agent, your builders, any database changes and the platform services.
 - When Pyo's own data was last backed up, with a link to **Settings → Backups**.
-- The release notes.
+- The release notes, with their headings, lists and links. Only `https://` links open, in a new tab.
 
 Then confirm the update.
 
@@ -62,7 +64,7 @@ Most updates need nothing from you. Within a minute of the update, each cluster 
 Some cases need a command on a cluster:
 
 - **The update to 0.51.0, once.** Before 0.51.0, an agent couldn't update its own permissions. So after this update, each cluster waits for the command once. After that, the agent keeps its permissions current by itself.
-- **A release that brings something the agent can't add by itself**, like a new set of permissions or a new Envoy Gateway chart, as in 0.52.0. The release notes then say "After updating, run the connect command shown in each cluster's settings."
+- **A release that brings something the agent can't add by itself**, like a new set of permissions or a new Envoy Gateway chart, as in 0.52.0 and 0.52.1. The release notes then say "After updating, run the connect command shown in each cluster's settings."
 - **A cluster that doesn't refresh on its own.** That's a cluster connected with [`PYO_AGENT_SELF_UPDATE=false`](/docs/system-reference#connections). It waits for the command after every update that changes its install.
 
 The cluster Pyo runs on never waits for you. Its server runs the command by itself within a few minutes of the update, 0.51.0 included. So if that's your only cluster, there's nothing to run.
@@ -70,6 +72,8 @@ The cluster Pyo runs on never waits for you. Its server runs the command by itse
 A cluster that waits shows **Update needed** in its **Settings** tab. Run the command under **Refresh this cluster** on the cluster's first server. See [Refresh a cluster](/docs/clusters#refresh-a-cluster).
 
 Your services keep running while a cluster waits. Features that came with the update may stay off on that cluster, and its databases stay on their old images.
+
+The command also keeps the server's `/etc/rancher/k3s/registries.yaml` current, like the Docker Hub fallback for Pyo's images that came with 0.52.1. When it changes that file, k3s restarts once on that server. Containers keep running. It runs on the cluster's first server only. For servers that joined before 0.52.1, see [Servers joined before 0.52.1](/docs/servers#servers-joined-before-0521).
 
 On Pyo Cloud, we update Pyo and you never do. Your clusters don't refresh on their own, so the command is yours to run after each update. See [Agent updates](/docs/cloud/agent-updates#refresh-a-cluster).
 

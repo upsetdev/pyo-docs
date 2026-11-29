@@ -107,6 +107,41 @@ While public traffic is off, open Pyo at its Network or Local address, or set up
 
 A server behind a router's NAT, like one at home, has no HTTPS address of its own. Pyo is at its address on your network over HTTP, and so are your services. A service with no domain opens at the server's address and a port Pyo picks, like `http://192.168.1.20:31234`. Set up [Tailscale](/docs/tailscale) to get HTTPS for Pyo and your services.
 
+## Where images come from
+
+Pyo's own images are on ghcr.io, like `ghcr.io/upsetdev/pyo-agent`, with a copy of each under the same name on Docker Hub, like `docker.io/upsetdev/pyo-agent`. Both copies have the same digest. The images of other projects Pyo runs, like PostgreSQL, Envoy and cloudflared, come from Docker Hub. Every image is pinned by digest. [IMAGES.md](https://github.com/upsetdev/pyo/blob/main/IMAGES.md) lists them all.
+
+If your servers reach the internet through an allow-list, allow these hosts on port 443:
+
+| Host | For |
+| --- | --- |
+| `ghcr.io`, `pkg-containers.githubusercontent.com` | Pyo's images |
+| `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` | Docker Hub: other projects' images, and the copy of Pyo's |
+
+Before it changes anything, the installer pulls every image the release starts. Each registry gets 3 tries, a few seconds apart. It prints one line per image, like `Pulled pyo from Docker Hub (ghcr.io didn't answer)`. If an image can't be pulled, it stops and says why, and Pyo stays as it was.
+
+### Docker Hub's pull limit
+
+Docker Hub limits pulls without a login per address. A server that shares its address with many others, like one behind an office or cloud NAT, can hit it. The installer and updates then say so in plain words. Wait and run the same command again, or add a Docker Hub login to the server's `/etc/rancher/k3s/registries.yaml`:
+
+```yaml
+configs:
+  "docker.io":
+    auth:
+      username: <your Docker ID>
+      password: <a Docker Hub access token with read access>
+```
+
+Pyo keeps entries it didn't write. k3s reads the file only when it starts, so restart it after you change the file: `sudo systemctl restart k3s`, or `k3s-agent` on a server that joined a cluster. Running services keep running.
+
+### When GitHub is down
+
+- **Releases:** `api.pyo.dev` keeps a copy of each release's `release.json` and its signature. The installer, the dashboard's update check and the cluster verifier ask GitHub first and use the copy when GitHub fails. The signature is checked the same way, so the copy can't change what's installed. With `PYO_UPDATE_SOURCE` set, only that mirror is asked.
+- **Images:** each server pulls Pyo's own images from Docker Hub's copy when ghcr.io fails. Other ghcr.io images never come from Docker Hub.
+- **Not covered yet:** a fresh install and a new server still download k3s, cosign and the verifier from GitHub. A server that joined a cluster before Pyo 0.52.1 pulls from ghcr.io only. See [Servers joined before 0.52.1](/docs/servers#servers-joined-before-0521).
+
+Pyo sets this up in `/etc/rancher/k3s/registries.yaml` on each server: the installer, the connect command and the join command write it. The first time they change the file, k3s restarts once on that server. Containers keep running. The same file again means no restart.
+
 ## Install a particular release
 
 The installer uses the latest release. To choose one, add `--version`, or set `PYO_VERSION`:
