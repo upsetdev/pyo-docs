@@ -193,6 +193,12 @@ Pyo also relies on these, outside that namespace:
 
 In `pyo-system`, [network policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) turn away everything Pyo doesn't need: Pyo's database, ClickHouse, the registry and the backup store's admin API only answer Pyo itself. Pyo's dashboard and API answer the gateway, Pyo's own parts and the servers, never your services' pods directly: they reach it through its public or tailnet address, like anyone else. Your services reach the backup store's S3 API with a key.
 
+### Image names
+
+From 0.52.1, Pyo's own images have flat names, the same on ghcr.io and Docker Hub: `ghcr.io/upsetdev/pyo-agent` and `docker.io/upsetdev/pyo-agent`. Up to 0.52.0 they were `ghcr.io/upsetdev/pyo/agent`. Releases until 2027-03-01 are also published under the old names, so older installs and CLIs keep working. Tags published under the old names stay after that date. The other projects' images, like PostgreSQL and Envoy, come from Docker Hub by digest. [IMAGES.md](https://github.com/upsetdev/pyo/blob/main/IMAGES.md) lists every image with its version and what it's for.
+
+If you allow images by name, for example in an admission policy of your own, allow `ghcr.io/upsetdev/pyo` and `ghcr.io/upsetdev/pyo-*`.
+
 If the gateway fails to install, the cluster's page says so. Its installer's log has the reason:
 
 ```bash
@@ -224,6 +230,8 @@ curl -fsSL http://127.0.0.1:8000/install/connect.sh | bash
 ```
 
 That's on the machine Pyo runs on. On another cluster's first server, the dashboard puts Pyo's address for servers in place of `http://127.0.0.1:8000`. It reads the agent's token from the agent already there. When the memory reserve or limit changes, k3s restarts briefly to use it. Your services keep running while it does.
+
+The same commands keep Pyo's entries in `/etc/rancher/k3s/registries.yaml`: the registry Pyo builds into, its login, and the `ghcr.io` entry that pulls Pyo's own images from Docker Hub when ghcr.io is down (see [Where images come from](/docs/install#where-images-come-from)). Your own entries stay. A file in a layout Pyo can't read is left as it is, and the command prints what to add. When the file changes, k3s restarts once, together with any memory restart.
 
 ## Memory tiers
 
