@@ -10,7 +10,7 @@ A sandbox is an isolated machine you create through an API. Create one, run comm
 - Previews of a branch or a change.
 - CI jobs and other code you don't trust.
 
-Sandboxes run on your own infrastructure, so your code and data never leave it. They show in the same dashboard as your services and databases.
+Sandboxes run on your own servers. They show in the same dashboard as your services and databases.
 
 ## How sandboxes run
 
@@ -58,12 +58,12 @@ Sandboxes on gVisor run the same templates and have the same commands, files, te
 
 ## Add a sandbox server
 
-Sandbox servers aren't available on Pyo Cloud yet.
-
 Open **Sandboxes** in the dashboard, choose **New sandbox**, then **Add server**. A team with no sandboxes and no sandbox server yet also has **Add a sandbox server** on that page. Team owners and admins can add one. There are two ways:
 
 - **Cloud provider.** Pyo buys a server for you and sets it up. It needs [Tailscale](/docs/tailscale) set up in Pyo.
 - **Command line.** You run one command on a server you have. It works with Tailscale or [without it](#without-tailscale).
+
+Pyo Cloud has only the command line. See [On Pyo Cloud](#on-pyo-cloud).
 
 ### Cloud provider
 
@@ -122,6 +122,8 @@ It joins your tailnet, gets an HTTPS certificate for its name there, installs th
 The server reaches Pyo at Pyo's address on your tailnet. A team with a tailnet of its own reaches Pyo at its public address instead. If Pyo has none, adding the server says so. Turn on **Public dashboard** on the [Tailscale](/docs/tailscale#closing-the-public-dashboard) card first.
 
 Your tailnet needs HTTPS certificates turned on in its DNS settings. Pyo's own names on your tailnet use them too.
+
+A machine that's on a tailnet already, but not as one of Pyo's servers, is left as it is. The command stops and says to run `tailscale logout`, then the same command again.
 
 The server's daemon answers only on your tailnet, at `https://<name>.<tailnet>.ts.net:7443`. Only ports 80 and 443 are public, for the edge proxy that serves sandbox ports.
 
@@ -193,6 +195,8 @@ Pyo waits 20 seconds for the server to take a call. Then it answers "The sandbox
 
 A request over 64 MiB is refused. A response over it is cut off. Over 64 open calls, Pyo answers "This sandbox server has too many calls open through Pyo. Try again in a moment."
 
+On Pyo Cloud, a plain command call that sends nothing back for 100 seconds is cut off, before the 10 minutes are up. That's `exec` in the SDK and `pyo sandbox exec` in the CLI. Calls on a WebSocket aren't affected: `spawn` and `pty` in the SDK, `pyo sandbox shell` in the CLI and the dashboard's terminal. Use `spawn` for a command that stays quiet that long.
+
 ### Move a server onto your tailnet
 
 1. Set up [Tailscale](/docs/tailscale) for your team on **Integrations**.
@@ -204,6 +208,33 @@ Its sandboxes keep running. The terminal, files and desktop then open on your ta
 It works the other way too. When there's no Tailscale any more, **Reset access** gives a command with `--no-tailscale`. It removes the server's certificate and its renewal timer. Tailscale itself stays on the machine.
 
 If Tailscale is set up but can't be used, like when the cluster that keeps it is offline, Pyo doesn't add the server without Tailscale. It says what's wrong instead.
+
+### On Pyo Cloud
+
+A Pyo Cloud team adds a sandbox server with one command. The server needs no cluster.
+
+1. Open **Sandboxes**, choose **New sandbox**, then **Add server**. Team owners and admins can add one.
+2. The form shows the command as the page opens. Change the name if you like, and give the server an [edge domain](#edge-domain) if you want sandbox ports on the web.
+3. Run the command on the server. It asks for root itself. It works once, for 15 minutes.
+
+`pyo sandbox servers add sbx-1` gives the same command. In the API it's [createSandboxJoinCode](/docs/api/reference/sandboxes/create-sandbox-join-code), in place of `addSandboxServer`.
+
+How the server joins depends on your team's [Tailscale](/docs/cloud/differences#tailscale) on **Integrations**:
+
+- **With it**, the command carries a single-use key from your team's Tailscale. The server joins your tailnet, gets an HTTPS certificate for its name there, then joins Pyo Cloud over HTTPS. The cluster that keeps your Tailscale has to be connected when you add the server.
+- **Without it**, the command has `--no-tailscale`. The server joins Pyo Cloud with its one-time code alone. See [Without Tailscale](#without-tailscale).
+
+Either way the server reaches Pyo Cloud over HTTPS, at the address your clusters' agents use. It gets its work there with a key of its own, and every command is signed for that one server. Pyo Cloud never connects to the server and never reaches into your tailnet. See [How Pyo and the server talk](#how-pyo-and-the-server-talk).
+
+With Tailscale, the desktop, terminal and files open at the server's own name on your tailnet, like `https://sbx-1.tail1234.ts.net:7443`. So they open only from devices on your team's tailnet. Elsewhere the dashboard says **Opens from devices on your team's tailnet.** The [SDK](#typescript-sdk) and the CLI's `exec`, `shell` and `cp` use that address too. [MCP](#mcp) tools go through Pyo Cloud, so they work from anywhere.
+
+Without Tailscale, the terminal and files go [through Pyo Cloud](#what-passes-through-pyo), and the desktop needs Tailscale.
+
+Pyo Cloud doesn't have:
+
+- **Servers from a cloud provider.** Pyo Cloud doesn't make sandbox servers at Hetzner. Buy a server at any provider and run the command on it.
+- **Shared servers.** Each team has only its own sandbox servers. A self-hosted Pyo can also have servers of the installation, which every team may use.
+- **Templates from Pyo's registry.** Pyo Cloud has no registry of its own. Make [your own templates](#your-own-templates) from public images.
 
 ### How the files are checked
 
@@ -241,7 +272,7 @@ Its sandboxes end. Tailscale stays.
 - **The join.** The server makes a key of its own and joins Pyo with the one-time code. With Tailscale, Pyo takes the join only from a server your tailnet lists as one of Pyo's. [Without Tailscale](#what-passes-through-pyo), the code alone guards it.
 - **Its work.** The server asks Pyo for its commands and sends back their results and a report every 15 seconds. It signs each request with its key. The key opens only that server's commands, and lasts a day. The server renews it by itself.
 - **Signed commands.** Pyo signs each command with its own key, for that one server. The server checks the signature, the server it names and that it's new before it runs it. It takes Pyo's key from the command you ran.
-- **Reset access.** Choose **Reset access** on the server's menu on the **Clusters** page. Pyo stops taking the server's key at once, and gives you a new command for the same server. Its sandboxes keep running. Run the command on the server to join it again. The new command joins it on your tailnet when there's Tailscale, without it otherwise. So it also [moves a server onto your tailnet](#move-a-server-onto-your-tailnet).
+- **Reset access.** Choose **Reset access** on the server's menu on the **Clusters** page. Pyo stops taking the server's key at once, and gives you a new command for the same server. Its sandboxes keep running. Run the command on the server to join it again. A server that was off for more than a day needs this too, since its key ran out. The new command joins it on your tailnet when there's Tailscale, without it otherwise. So it also [moves a server onto your tailnet](#move-a-server-onto-your-tailnet).
 
 ### Update a server
 

@@ -35,6 +35,33 @@ The agent only changes your projects and Pyo's own parts. It can't read Kubernet
 
 These limits come from the connect command you ran. Pyo Cloud can't widen them. Only running a new connect command on your server changes them.
 
+## Sandbox servers
+
+A [sandbox server](/docs/sandbox#on-pyo-cloud) dials out too. Nothing on it listens for Pyo Cloud.
+
+- **Its own key.** The server makes a key when it joins. Pyo Cloud keeps only the public half. The key opens only that server's own commands, reports and results. It lasts a day, and the server renews it by itself. **Reset access** or removing the server ends it at once.
+- **Signed commands.** Every command to a sandbox server is signed by the signing service, for that one server and your team. The server refuses a command for another server, one it has seen, or one that expired.
+- **The join code.** It works once, for 15 minutes, and Pyo Cloud keeps only its hash. With Tailscale, Pyo Cloud also checks that your tailnet lists the server.
+
+Where the terminal and file data of a sandbox go depends on the server:
+
+| The server joined | Terminal, command and file data |
+| --- | --- |
+| With Tailscale | Go from your device to the server over your tailnet. Pyo Cloud isn't in that path |
+| Without Tailscale | Pass through Pyo Cloud in flight. Pyo Cloud stores none of it |
+
+To keep Pyo Cloud out of that path, set up Tailscale and [move the server onto your tailnet](/docs/sandbox#move-a-server-onto-your-tailnet).
+
+Commands sent through [MCP](/docs/mcp) and Pyo's API go through Pyo Cloud on every server, as signed commands.
+
+What a breach could do:
+
+| Breached | What it could do | What it can't |
+| --- | --- | --- |
+| Pyo Cloud's own servers | Get commands signed for your sandbox servers, like creating a sandbox or running a command in one. It also carries terminal and file data in flight for servers without Tailscale | Reach into your tailnet. Use a server's key. Run a command the signing service didn't sign |
+| A sandbox server | Use that server's key: read that server's commands and send false reports for it | Act as another server, team or agent |
+| A stolen join code, for a server without Tailscale | Register a machine of their own as that server before yours does. Your server's join then fails. **Reset access** gives a new command | Use the code after your server joined. It works once |
+
 ## Teams are kept apart
 
 - Each team's data is kept apart in Pyo's database, so one team can never read another's.
@@ -54,5 +81,7 @@ These limits come from the connect command you ran. Pyo Cloud can't widen them. 
 | Activity | Your Tailscale credentials |
 
 Pyo Cloud decrypts environment variables only when it deploys, to send them to your agent. Service logs and shells come from your servers live, when someone on your team opens them.
+
+A sandbox's terminal and file data stay between your devices and your sandbox server when it's on your tailnet. For a server without Tailscale they pass through Pyo Cloud, which stores none of it. See [Sandbox servers](#sandbox-servers).
 
 See [Data and analytics](/docs/cloud/data) for what analytics keep.
