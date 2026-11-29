@@ -12,7 +12,7 @@ Pyo Cloud runs the same Pyo you can install yourself. These are the differences.
 | Updates to Pyo | You [update it](/docs/updating-pyo) | We do |
 | The server Pyo runs on | Your first cluster | Not offered. Every server connects with a command |
 | Buying servers at Hetzner | Yes | Not for now |
-| [Sandbox servers](/docs/sandbox#add-a-sandbox-server) | Yes | Not yet |
+| [Sandbox servers](/docs/sandbox#add-a-sandbox-server) | With a command or bought at Hetzner | [With a command](#sandbox-servers) |
 | Several servers in a cluster | Over your tailnet | Over your tailnet |
 | Backups | Built-in store or your own bucket | Your own S3-compatible bucket |
 | Images | Pyo's registry | Each cluster's own registry |
@@ -27,6 +27,14 @@ Pyo Cloud doesn't run on any of your servers, so **Add cluster** has no **This m
 ## Tailscale
 
 A cluster with several servers joins them over your own tailnet, as on [self-hosted](/docs/tailscale). Set it up once for the team under **Integrations**, and every cluster of the team joins it. You paste a Tailscale token in the dashboard, Pyo passes it to one of your clusters' agents in a signed command, and that agent keeps the credential on your server and does the Tailscale work for the team's other clusters. Pyo Cloud never joins your tailnet and never stores your Tailscale credentials.
+
+## Sandbox servers
+
+A team adds a [sandbox server](/docs/sandbox#on-pyo-cloud) with one command. It needs no cluster. With your team's [Tailscale](#tailscale) set up, it joins your tailnet, and the terminal, files and desktop of its sandboxes open there. Without Tailscale, it joins with its one-time code alone, the terminal and files go through Pyo Cloud, and the desktop doesn't open.
+
+Either way the server joins Pyo Cloud over HTTPS and gets its work there with a key of its own. Pyo Cloud never connects to it. See [Security](/docs/cloud/security#sandbox-servers).
+
+Pyo Cloud doesn't make sandbox servers at Hetzner. Each team has only its own sandbox servers. There are none shared by every team.
 
 ## Backups
 
