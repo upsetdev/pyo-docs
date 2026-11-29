@@ -4001,7 +4001,7 @@
           "Projects"
         ],
         "summary": "Plan a Docker Compose sync",
-        "description": "What applying a Compose file to the project made from it would change,\nservice by service: added, changed (and what), unchanged, or not in the\nfile. Only what the file sets is compared, so settings changed in Pyo\nthat the file doesn't mention stay. A secret's value is never changed.\nWhat can't change in place is listed under `manual` and left as it is.\nNothing changes. Pass `file` to the `syncCompose` operation to apply it,\nor to `importCompose` when there's no `project` yet.\n\nBesides Compose, each service's `x-pyo` can set `domains`, `behindCdn`\n(\"cloudflare\" or \"none\"), `health` (a path like \"/healthz\", \"tcp\" or\n\"none\"), `replicas`, `placement` (`{\"servers\": [...], \"tags\": [...]}`)\nand `secrets` (variable names; their values are set in Pyo).\n\nAPI key access: **read**.",
+        "description": "What applying a Compose file to the project made from it would change,\nservice by service: added, changed (and what), unchanged, or not in the\nfile. Only what the file sets is compared, so settings changed in Pyo\nthat the file doesn't mention stay. A secret's value is never changed.\nAn image's tag follows the file only when the file changed it.\nWhat can't change in place is listed under `manual` and left as it is.\nNothing changes. Pass `file` to the `syncCompose` operation to apply it,\nor to `importCompose` when there's no `project` yet.\n\nBesides Compose, each service's `x-pyo` can set `domains`, `behindCdn`\n(\"cloudflare\" or \"none\"), `health` (a path like \"/healthz\", \"tcp\" or\n\"none\"), `replicas`, `placement` (`{\"servers\": [...], \"tags\": [...]}`)\nand `secrets` (variable names; their values are set in Pyo).\n\nAPI key access: **read**.",
         "operationId": "planComposeSync",
         "requestBody": {
           "content": {
@@ -8719,6 +8719,13 @@
               "null"
             ],
             "description": "A folder uploaded with `createSourceUpload` to build and deploy, instead of the service's source. For services built from Git or from a folder."
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A tag (`v1.2.3`) or digest (`sha256:` and 64 hex characters) of the service's own image repository, to deploy and keep as its reference. The repository and registry stay as they are. For services that run an image, and not with `rollbackOf`, `retryOf` or `uploadId`. Deploy access is enough."
           }
         },
         "example": {
@@ -13272,7 +13279,7 @@
       "SetDomainTunnelOp": {
         "type": "object",
         "title": "Set domain tunnel",
-        "description": "Serve a domain through the cluster's Cloudflare Tunnel (`on`), or move it back. Pyo adds the tunnel's route first, then points the name at the tunnel with a proxied CNAME, so both paths answer while it moves. When records Pyo didn't make have the name, the domain's `dnsRecord.status` turns \"conflict\" and `existing` lists them (at once, in the answer too, when Cloudflare can be asked). Send it again with `replace` to replace them (team owners and admins): Pyo keeps a copy. Moving back with `restore` puts that copy back (team owners and admins), or without one, points the name at the cluster's public IP. A name one level under the tunnel's default domain always goes through the tunnel, so moving it back is refused unless a record it replaced comes back. A new name one level under the default domain gets no record of its own when nothing else at Cloudflare answers for it: the default domain's wildcard record has it, and the answer is `status: \"active\"`. A name that's already only through the tunnel stays that way while its own record is made.\n\nAPI key access: **full**.",
+        "description": "Serve a domain through the cluster's Cloudflare Tunnel (`on`), or move it back. Pyo adds the tunnel's route first, then points the name at the tunnel with a proxied CNAME, so both paths answer while it moves. When records Pyo didn't make have the name, the domain's `dnsRecord.status` turns \"conflict\" and `existing` lists them (at once, in the answer too, when Cloudflare can be asked). Send it again with `replace` to replace them (team owners and admins): Pyo keeps a copy. Moving back with `restore` puts that copy back (team owners and admins), or without one, points the name at the cluster's public IP. A name one level under the tunnel's default domain always goes through the tunnel, so moving it back is refused unless a record it replaced comes back. A new name one level under the default domain gets no record of its own when nothing else at Cloudflare answers for it: the default domain's wildcard record has it, and the answer is `status: \"active\"`. A name that's already only through the tunnel stays that way while its own record is made. After the record moves, both paths stay open until Cloudflare's edge sends the name through the tunnel. With `on` and `finish` (Finish now, team owners and admins), a domain whose record is on the tunnel goes only through the tunnel at once: the direct path closes, and visitors Cloudflare still sends the old way get 404.\n\nAPI key access: **full**.",
         "required": [
           "op",
           "serviceId",
@@ -13298,6 +13305,10 @@
           "replace": {
             "type": "boolean",
             "description": "Replace the records in the way."
+          },
+          "finish": {
+            "type": "boolean",
+            "description": "With `on`: Finish now. Close the direct path without waiting for Cloudflare's edge."
           },
           "restore": {
             "type": "boolean",
@@ -14031,7 +14042,7 @@
       "SyncComposeOp": {
         "type": "object",
         "title": "Sync Docker Compose",
-        "description": "Bring a project in line with a Docker Compose file: `file` from `POST /compose/sync-plan`, which shows what this does. Only what the file says differently changes, so settings changed in Pyo that the file doesn't mention stay, and a secret's value is never changed. Services whose settings change are deployed. What can't change in place (a volume that would move, another kind of source) is left as it is.\nA service no longer in the file stays, unless `prune`.\n\nAPI key access: **full**.",
+        "description": "Bring a project in line with a Docker Compose file: `file` from `POST /compose/sync-plan`, which shows what this does. Only what the file says differently changes, so settings changed in Pyo that the file doesn't mention stay, and a secret's value is never changed. An image's tag or digest follows the file only when the file changed it since the last sync, so one a deploy set stays. Services whose settings change are deployed. What can't change in place (a volume that would move, another kind of source) is left as it is.\nA service no longer in the file stays, unless `prune`.\n\nAPI key access: **full**.",
         "required": [
           "op",
           "projectId",
