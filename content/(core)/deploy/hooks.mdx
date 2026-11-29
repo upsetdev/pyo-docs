@@ -12,3 +12,56 @@ curl -X POST https://your-pyo/api/hooks/deploy/<token>
 ```
 
 Anyone with the URL can trigger a deploy, so treat it like a password. You can remove a hook at any time.
+
+## Deploy a tag or digest
+
+A service that runs an image can be sent a tag or a digest of that image. CI can then ship exactly the image it just built:
+
+```bash
+curl -X POST https://your-pyo/api/hooks/deploy/<token> -d '{"reference":"v1.2.3"}'
+curl -X POST https://your-pyo/api/hooks/deploy/<token> -d '{"reference":"sha256:<64 hex>"}'
+```
+
+- The reference changes only the tag or digest. The image's registry and repository stay the service's.
+- A tag is letters, digits, `_`, `.` and `-`, up to 128 characters. A digest is `sha256:` and 64 lowercase hex characters. Anything with `/`, `@` or `:` that isn't a digest is refused.
+- The service keeps the reference. The next deploy without one runs it again, and the dashboard shows it.
+- Pyo looks a tag up in its registry before the rollout and runs the digest it points to now. An older image a server has under that tag never runs.
+- If the deploy fails, is rolled back or is cancelled, the service gets its reference from before back. A reference changed since then stays.
+- A project's hook refuses a reference. Git, folder and template services take none.
+
+The hook panel on the service shows the command with its URL.
+
+## Hook status
+
+The hook's answer lists the deploys it started, each with its `deploymentId`. Ask the same URL with that id to see how it's doing:
+
+```bash
+curl https://your-pyo/api/hooks/deploy/<token>/<deploymentId>
+```
+
+```json
+{
+  "deploymentId": "dpl_…",
+  "serviceId": "svc_…",
+  "status": "succeeded",
+  "done": true,
+  "imageDigest": "sha256:…",
+  "failure": null,
+  "warnings": []
+}
+```
+
+- `done` is `true` once the deploy succeeded, failed or was cancelled.
+- `imageDigest` is the image the servers run, once Pyo knows it.
+- `failure` says why, when `status` is `failed`.
+- `warnings` has lines like the one for a cluster whose agent is older than 0.52.1 (see [Deploy from CI](/docs/cli/ci#deploy-a-tag-or-digest)).
+
+A hook reads only the deploys it started. Any other id gets a 404. You can ask once every 5 seconds per hook. Deploys a hook started before Pyo 0.52.1 can't be read this way.
+
+To wait for a deploy in CI:
+
+```bash
+dep=$(curl -fsS -X POST "$HOOK" -d '{"reference":"'"$TAG"'"}' | jq -r '.deployments[0].deploymentId')
+until curl -fsS "$HOOK/$dep" | jq -e '.done' > /dev/null; do sleep 10; done
+curl -fsS "$HOOK/$dep" | jq -e '.status == "succeeded"'
+```

@@ -29,6 +29,29 @@ pyo deploy --name web --project shop
 
 `pyo deploy` exits with an error when the build or deploy fails, so the pipeline fails too.
 
+## Deploy a tag or digest
+
+When CI builds and pushes the image itself, deploy exactly that image with `--ref`. A key with deploy access is enough:
+
+```bash
+pyo deploy --service shop/web --ref v1.2.3
+pyo deploy --service shop/web --ref sha256:<64 hex>
+```
+
+- It's for services that run an image. It changes only the tag or digest, never the image's registry or repository.
+- The service keeps the reference, so the next `pyo deploy` runs it again.
+- Pyo looks a tag up in its registry before the rollout and runs the digest the tag points to now. An older image a server has under that tag never runs. A digest is safest when the same tag is pushed more than once.
+- If the deploy fails, is rolled back or is cancelled, the service gets its reference from before back.
+
+Two cases print a warning and still deploy:
+
+- The cluster's agent is older than 0.52.1. It may run an older image already on the server for that tag. Update the cluster, or deploy a digest.
+- Pyo can't reach the registry to look the tag up, for example on a cluster that pulls through a registry mirror. The servers then pull the tag fresh, and Pyo records the digest they run. Rollbacks use that digest.
+
+A registry that answers but has no such tag, or refuses Pyo's login, fails the deploy. Nothing changes then.
+
+The same works over a [deploy hook](/docs/deploy/hooks#deploy-a-tag-or-digest), the `deploy` operation's `reference` in the [API](/docs/api), and the `reference` of the MCP tool `deploy_service`.
+
 ## Without the CLI
 
 A [deploy hook](/docs/deploy/hooks) is simpler when all you need is to trigger a deploy.

@@ -171,6 +171,18 @@ Some things can't change in place. Pyo lists them and leaves them as they are, f
 
 A sync is one change. If any part of it is refused, nothing changes.
 
+### Image tags set by a deploy
+
+A sync applies the file's image and tag only when the file changed them since the last sync. A tag set by a [deploy from CI](/docs/cli/ci#deploy-a-tag-or-digest) or in Pyo stays while the file still names the image it named then. The plan shows it as a note, not a change, and nothing is deployed for it:
+
+```text
+It stays ghcr.io/acme/web:v2, set by a deploy or in Pyo. The file still names ghcr.io/acme/web:v1, as at the last sync.
+```
+
+When you change the image or tag in the file, the file's applies and is deployed.
+
+One case from before Pyo 0.52.1: a service last synced before then doesn't remember the file's image yet. If you changed its tag in the dashboard since that sync, its next sync puts the file's tag back and deploys it, once. Later syncs keep a tag you set in Pyo. To keep the dashboard's tag, deploy it with a reference before the next sync, like `pyo deploy --service shop/web --ref v2`, or set the same tag in the file.
+
 ### What prune deletes
 
 Without `--prune`, a service that's no longer in the file stays. The plan only lists it.
