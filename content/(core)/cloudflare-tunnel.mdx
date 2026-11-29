@@ -44,11 +44,33 @@ Turn off **Public ports** while the tunnel is on. Pyo moves the domains in your 
 
 ## Move one domain
 
-On a service's **Domains** tab, select **Switch to Tunnel**. Pyo adds the tunnel's route first, then points the name at the tunnel with a proxied CNAME record. While the record moves, the domain answers both ways, through the tunnel and directly. Once it points at the tunnel, Pyo Gateway only lets the tunnel in. A client that connects to your server directly gets a 403.
+On a service's **Domains** tab, select **Switch to Tunnel**. Pyo adds the tunnel's route first, then points the name at the tunnel with a proxied CNAME record. While the record moves, the domain answers both ways, through the tunnel and directly. Once Cloudflare sends visitors through the tunnel, Pyo Gateway only lets the tunnel in. A client that connects to your server directly gets a 403.
+
+Paths of the domain on other services, like `/api` on an API service, move with it. Pyo points the name at the tunnel only once every one of them answers through it. Switch back takes them back the same way.
 
 Hover the Cloudflare logo before the name to see the record it points at. To move it back, open the domain's menu and choose **Switch back from Tunnel**. The domain's own page has a **Switch back** button too.
 
 If Cloudflare already has a record for the name, Pyo shows it and asks before it replaces it. Pyo keeps a copy, so **Switch back** puts it back. Developers can switch a domain when nothing is in the way. Replacing a record, or putting one back, is for team owners and admins.
+
+Pyo edits the record at the name in place. It never deletes it first and then makes a new one, so DNS resolvers never get an empty answer to cache. When the name has several records, Pyo keeps one, removes the others, and then edits the kept one. Switch back edits Pyo's record back into yours, then makes your other records again.
+
+### When the old way closes
+
+After the record moves, the old way keeps working until Cloudflare sends visitors through the tunnel. Pyo waits at least 90 seconds, or the old record's TTL plus 30 seconds when it wasn't proxied. Then it checks that a request to the name arrives through the tunnel, 3 times in a row, before it closes the old way.
+
+The check asks for `/.well-known/pyo-tunnel/…` on the name, like a visitor would. Through the tunnel, the connector answers it itself, so it never reaches your service, its logs or its analytics. Until Cloudflare follows, the check goes the old way, to the origin the old record pointed at.
+
+If Cloudflare still sends visitors the old way 15 minutes after the wait, the domain says so, and both ways stay open. Pyo keeps checking. Team owners and admins can select **Finish now** next to that line to close the old way at once. Visitors Cloudflare still sends the old way then get a 404. Use it too when the zone's security settings, like Bot Fight Mode or **Under Attack** mode, challenge the check.
+
+```bash
+pyo domain tunnel app.example.com --finish
+```
+
+### Switch back
+
+**Switch back** puts the record back first. The domain shows **Switching back**, and the tunnel keeps answering for the name until Cloudflare and DNS resolvers have the record: 90 seconds when the record put back is proxied, 5 and a half minutes when it isn't. After that, Pyo also waits until requests to the name no longer arrive through the tunnel.
+
+The domain's own certificate comes back as soon as the record is back: the one you uploaded, or a new one from Let's Encrypt. A domain that had no HTTPS before keeps the tunnel's certificate until it's off the tunnel.
 
 When you add a domain on a cluster with the tunnel on, you pick its path in the dialog and in the new service wizard. See [Traffic path](/docs/domains#traffic-path).
 
@@ -59,6 +81,8 @@ With a default domain, a cluster in tunnel mode gives each service a tunnel doma
 A name under the default domain that no service has gets a 404.
 
 A name under the default domain always goes through the tunnel, so it has no **Switch back**. That goes for a tunnel domain and for a domain you add under it. Pyo refuses to move it back while the default domain covers it. The one exception is a name whose old record Pyo replaced. **Switch back** puts that record back, and it answers before the wildcard.
+
+Pyo checks the wildcard record every 2 minutes. When Pyo made it and it still points at an old tunnel, Pyo edits it in place to point at the current one. A wildcard someone else made stays as it is. The **Traffic** panel and `pyo cloudflare tunnel status` then say so, and your other domains keep moving to the tunnel.
 
 The default domain must be one of your zones itself, like `example.com`. Cloudflare's free certificate covers one level below a zone, so a name like `web.apps.example.com` wouldn't work.
 
@@ -94,6 +118,8 @@ The **Traffic** panel shows how the tunnel is doing:
 
 A connector that can't start says why, like `ImagePullBackOff`.
 
+Each domain on a service's **Domains** tab shows where it is: moving to the tunnel, on it, or **Switching back**. A domain that waits for Cloudflare's edge longer than 15 minutes says so there, with **Finish now**.
+
 From the CLI:
 
 ```bash
@@ -124,6 +150,7 @@ From the CLI:
 pyo cloudflare tunnel on --cluster eu --default-domain example.com
 pyo domain tunnel blog.example.com
 pyo domain tunnel blog.example.com --replace
+pyo domain tunnel blog.example.com --finish
 pyo domain tunnel blog.example.com --back
 pyo cloudflare tunnel off --cluster eu
 pyo cloudflare tunnel remove --cluster eu

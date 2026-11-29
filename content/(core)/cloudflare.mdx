@@ -56,7 +56,7 @@ Each record Pyo makes has the comment `Made by Pyo (<installation id>)`. The dom
 
 - **Record created:** Pyo made it.
 - **Record already there:** the name already pointed to the cluster. Pyo leaves that record alone.
-- **Cloudflare already has a record for it:** another A, AAAA or CNAME record has the name. Pyo never overwrites a record. It shows you what's there, and a team owner or admin can choose to replace it.
+- **Cloudflare already has a record for it:** another A, AAAA or CNAME record has the name. Pyo never overwrites a record. It shows you what's there, and a team owner or admin can choose to replace it. Pyo then edits one of those records in place to point to the cluster and removes the others, so the name always answers.
 - An error, with Cloudflare's reason and **Try again**.
 
 When you remove the domain, Pyo offers to delete its record too. It only deletes a record it made, and only while that record still has its comment. While other [paths](/docs/domains#routes) still use the domain, the record stays.
