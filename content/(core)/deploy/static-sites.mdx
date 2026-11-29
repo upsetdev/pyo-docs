@@ -11,7 +11,7 @@ When the build is a static site, Pyo serves its files from Pyo Static, a small f
 
 - **Instant deploys and rollbacks:** each deploy is its own folder of files. A deploy or a rollback only moves the site's domains to another folder, so nothing restarts.
 - **No replicas to run:** one server, `pyo-static`, serves every static site of the cluster. It runs only while the cluster has one.
-- **Up when storage isn't:** the files are kept in your team's storage on the server Pyo runs on, and `pyo-static` keeps a copy on its own server's disk. A site keeps answering while that storage can't be reached.
+- **Up when storage isn't:** the files are kept in your team's storage on the server Pyo runs on. On [Pyo Cloud](/docs/cloud), they're kept on your own cluster instead, in a store Pyo starts there with the cluster's first static site. `pyo-static` keeps a copy on its own server's disk, so a site keeps answering while that storage can't be reached.
 - **Everything else works the same:** [domains](/docs/domains) and HTTPS, free domains, the [firewall](/docs/firewall), the [WAF](/docs/waf), [analytics](/docs/observability) and [deploy on every push](/docs/deploy#deploy-on-every-push).
 
 The build log says **Uploading the site** with its files and size, and the service shows **Static files** instead of its replicas. Its **Logs** show each request, with its path, status and time.
