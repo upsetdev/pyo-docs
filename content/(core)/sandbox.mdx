@@ -112,9 +112,9 @@ pyo sandbox servers add sbx-1
 With Tailscale, the command looks like this:
 
 ```bash
-curl -fsSL https://pyo.dev/v/0.52.1/sandbox.sh | bash -s -- \
+curl -fsSL https://pyo.dev/v/0.52.2/sandbox.sh | bash -s -- \
   --pyo-url https://pyo.tail1234.ts.net --server sbs_abc123 --name sbx-1 \
-  --code 9f2c... --tailscale-key tskey-auth-... --command-key Qm9h... --version 0.52.1
+  --code 9f2c... --tailscale-key tskey-auth-... --command-key Qm9h... --version 0.52.2
 ```
 
 It joins your tailnet, gets an HTTPS certificate for its name there, installs the daemon, Firecracker and the guest kernel, checks what the server can run and joins Pyo. A server without KVM gets gVisor too, and is checked again.
@@ -139,9 +139,9 @@ A sandbox server needs no Tailscale and no cluster. Nobody picks how a server jo
 The form then says "Without Tailscale, the terminal and files go through Pyo. The desktop needs Tailscale." The command has `--no-tailscale` in place of `--tailscale-key`:
 
 ```bash
-curl -fsSL https://pyo.dev/v/0.52.1/sandbox.sh | bash -s -- \
+curl -fsSL https://pyo.dev/v/0.52.2/sandbox.sh | bash -s -- \
   --pyo-url https://pyo.example --server sbs_abc123 --name sbx-1 \
-  --code 9f2c... --no-tailscale --command-key Qm9h... --version 0.52.1
+  --code 9f2c... --no-tailscale --command-key Qm9h... --version 0.52.2
 ```
 
 It installs and changes nothing of Tailscale. The server joins Pyo with its one-time code alone, at Pyo's public HTTPS address. If Pyo has none, adding the server says "Pyo has no HTTPS address this server can reach. Open the public dashboard or set up Tailscale, then add the server again."
