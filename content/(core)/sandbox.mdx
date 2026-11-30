@@ -148,7 +148,7 @@ It installs and changes nothing of Tailscale. The server joins Pyo with its one-
 
 Nothing on the server listens for browsers and SDKs. The server opens its own connections to Pyo and takes their calls there. With ufw active, `sandbox.sh` opens only 80 and 443, for the edge. The script ends with "The terminal and files open in Pyo."
 
-The **Clusters** page shows **Through Pyo** where a server's tailnet name would be. So does a sandbox's page.
+The **Clusters** page shows **Proxied** where a server's tailnet name would be: its calls are proxied by Pyo. So does a sandbox's page.
 
 ### What works without Tailscale
 
@@ -261,7 +261,7 @@ The edge domain needs a wildcard DNS record, `*.sbx.example.com`, pointing at th
 
 When your [Cloudflare](/docs/cloudflare) connection can edit the domain's zone, the server's menu on the **Clusters** page offers:
 
-- **Create DNS record**, which adds the wildcard record pointing at the server's public addresses, not proxied. A record already on that name is never changed.
+- **Create DNS record**, which adds the wildcard record pointing at the server's public addresses, not proxied by Cloudflare. A record already on that name is never changed.
 - **Get certificate**, which gets a wildcard certificate from Let's Encrypt and puts it on the server. Pyo renews it 30 days before it runs out. **Renew certificate** renews it now.
 
 Pyo gets the certificate itself, so your Cloudflare token never goes to the sandbox server.
@@ -456,7 +456,7 @@ The SDK builds every call from the connection's `url`, so the same code works on
 | --- | --- | --- |
 | `url` | The server's address on your tailnet, like `https://sbx-1.tail1234.ts.net:7443` | An address on Pyo itself, under the address you reached Pyo at |
 | `webUrl` | The same as `url`, for the desktop and web pages | Left out |
-| `proxied` | Left out | `true` |
+| `proxied` | Left out | `true`: the calls are proxied by Pyo |
 
 Lists of sandboxes have `url` and `proxied` too. A server without Tailscale has no `tailnetName` in the list of servers. Through Pyo, the [limits](#limits-through-pyo) above apply, and a browser page on another origin can't make the calls.
 
