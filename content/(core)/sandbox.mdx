@@ -456,9 +456,9 @@ The SDK builds every call from the connection's `url`, so the same code works on
 | --- | --- | --- |
 | `url` | The server's address on your tailnet, like `https://sbx-1.tail1234.ts.net:7443` | An address on Pyo itself, under the address you reached Pyo at |
 | `webUrl` | The same as `url`, for the desktop and web pages | Left out |
-| `throughPyo` | Left out | `true` |
+| `proxied` | Left out | `true` |
 
-Lists of sandboxes have `url` and `throughPyo` too. A server without Tailscale has no `tailnetName` in the list of servers. Through Pyo, the [limits](#limits-through-pyo) above apply, and a browser page on another origin can't make the calls.
+Lists of sandboxes have `url` and `proxied` too. A server without Tailscale has no `tailnetName` in the list of servers. Through Pyo, the [limits](#limits-through-pyo) above apply, and a browser page on another origin can't make the calls.
 
 The SDK also has ready-made tools for the Claude API and the Vercel AI SDK. See its [README](https://github.com/upsetdev/pyo-sandbox-js) for every option.
 
