@@ -61,6 +61,10 @@ Then run `/mcp` in Claude Code, choose `pyo` and sign in.
 
 The `pyo` skill is used when the project has a `pyo.jsonc` file, or when you ask Claude to deploy, check or fix a Pyo service. It tells Claude to deploy with `pyo deploy` or `deploy_service`, to read `get_deployment` and `get_service_logs` when a deployment fails, and to find other operations with `search_api` and run them with `call_api`.
 
+### Set up a project folder
+
+In a project folder, [`pyo agents`](/docs/cli#set-up-coding-agents) writes the MCP server into the project config of Claude Code, Cursor, VS Code or Codex. It also adds a Pyo section to `AGENTS.md` with the commands to deploy and read logs.
+
 ## Choose what it can do
 
 When you approve an assistant, you pick its **Access**, like for an [API key](/docs/api#what-a-key-can-do):
