@@ -150,6 +150,19 @@ pyo logs --build -f           # followed until it's done
 
 Each line starts with its time and the replica it came from. Times are in UTC. `pyo logs -f` keeps one stream open to the cluster, and opens it again if it drops.
 
+## JSON output
+
+Add `--json` to a read command to print its data as JSON and nothing else, for scripts and agents:
+
+```bash
+pyo status --json         # the whole service
+pyo logs --json           # the lines, as one array
+pyo logs -f --json        # one object per line, as they come
+pyo env list --json       # the variables, secrets with an empty value
+```
+
+It works with `whoami`, `status`, `logs`, `env list`, `domain list`, `firewall list`, `volume list`, `volume snapshots`, `cloudflare zones` and `cloudflare tunnel status`. In `pyo sandbox`, it works with `create`, `ls`, `get`, `token`, `ports ls`, `servers ls` and `templates ls`. It can go before or after the command. Other commands stop with an error that lists these. Exit codes are the same as without it.
+
 ## Run a command
 
 ```bash
@@ -218,6 +231,29 @@ pyo backup now --db cache          # a KV database, or one added under Backups
 ```
 
 Backups go to the team's backup destination, set up under **Backups** on the dashboard. `--wait` follows the backup and prints its size and time.
+
+## Set up coding agents
+
+```bash
+pyo agents                           # pick the clients from a list
+pyo agents --client claude,cursor    # or name them
+pyo agents --dry-run                 # see what would change
+```
+
+It writes a Pyo section in `AGENTS.md`, or in `CLAUDE.md` when the folder has only that one. The section has your Pyo's address, the service `pyo.jsonc` links, the commands to deploy, check status, read logs and roll back, and the docs index at `https://pyo.dev/llms.txt`. It goes between `<!-- pyo:start -->` and `<!-- pyo:end -->`. Run it again and it replaces only that part.
+
+`--client` adds Pyo's [MCP server](/docs/mcp) to each client's project config, and keeps everything else in the file:
+
+| Client | `--client` | File |
+| --- | --- | --- |
+| Claude Code | `claude` | `.mcp.json` |
+| Cursor | `cursor` | `.cursor/mcp.json` |
+| VS Code | `vscode` | `.vscode/mcp.json` |
+| Codex | `codex` | `.codex/config.toml` |
+
+No key or token goes in these files. Each client signs in to Pyo with OAuth the first time it uses it. Codex reads `.codex/config.toml` only in projects you trust. Sign it in with `codex mcp login pyo`.
+
+It shows the changes and asks before it writes. `--yes` writes without asking. A config file it can't change safely, like JSON with comments, is left as it is, and it prints what to add yourself. It points the agents to the Pyo you signed in to, or to `--url` or `PYO_URL` when set.
 
 ## Import from another platform
 
