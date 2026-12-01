@@ -150,6 +150,19 @@ pyo logs --build -f           # followed until it's done
 
 Each line starts with its time and the replica it came from. Times are in UTC. `pyo logs -f` keeps one stream open to the cluster, and opens it again if it drops.
 
+## JSON output
+
+Add `--json` to a read command to print its data as JSON and nothing else, for scripts and agents:
+
+```bash
+pyo status --json         # the whole service
+pyo logs --json           # the lines, as one array
+pyo logs -f --json        # one object per line, as they come
+pyo env list --json       # the variables, secrets with an empty value
+```
+
+It works with `whoami`, `status`, `logs`, `env list`, `domain list`, `firewall list`, `volume list`, `volume snapshots`, `cloudflare zones` and `cloudflare tunnel status`. In `pyo sandbox`, it works with `create`, `ls`, `get`, `token`, `ports ls`, `servers ls` and `templates ls`. It can go before or after the command. Other commands stop with an error that lists these. Exit codes are the same as without it.
+
 ## Run a command
 
 ```bash
