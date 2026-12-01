@@ -47,7 +47,7 @@ The Pyo plugin for Claude Code adds the MCP server and a `pyo` skill. Install it
 /plugin install pyo@pyo
 ```
 
-On Claude Code 2.1.275 or later, `/plugin install pyo --marketplace upsetdev/pyo` does both in one step.
+This adds the marketplace from the Pyo repository on GitHub, then the plugin from it. On Claude Code 2.1.275 or later, `/plugin install pyo --marketplace upsetdev/pyo` does both in one step.
 
 The plugin connects to Pyo Cloud. For your own Pyo, set `PYO_URL` before you start Claude Code:
 
@@ -55,11 +55,11 @@ The plugin connects to Pyo Cloud. For your own Pyo, set `PYO_URL` before you sta
 export PYO_URL=https://pyo.example.com
 ```
 
-It's the same variable the `pyo` CLI reads. For Pyo Cloud, `PYO_URL` must be unset. An empty `PYO_URL` doesn't count as unset.
+It's the same variable the `pyo` CLI reads. For Pyo Cloud, leave `PYO_URL` unset.
 
 Then run `/mcp` in Claude Code, choose `pyo` and sign in.
 
-The `pyo` skill is used when the project has a `pyo.jsonc` file, or when you ask Claude to deploy, check or fix a Pyo service. It tells Claude to deploy with `pyo deploy` or `deploy_service`, to read `get_deployment` and `get_service_logs` when a deployment fails, and to find other operations with `search_api`.
+The `pyo` skill is used when the project has a `pyo.jsonc` file, or when you ask Claude to deploy, check or fix a Pyo service. It tells Claude to deploy with `pyo deploy` or `deploy_service`, to read `get_deployment` and `get_service_logs` when a deployment fails, and to find other operations with `search_api` and run them with `call_api`.
 
 ## Choose what it can do
 
