@@ -40,7 +40,7 @@ if (!MCP_ONLY) {
     "",
     NOTICE,
     "",
-    "Add `--help` to any command to see this in your terminal. `--url` and `--token`, or `PYO_URL` and `PYO_API_KEY`, work on every command.",
+    "Add `--help` to any command to see this in your terminal. `--url` and `--token`, or `PYO_URL` and `PYO_API_KEY`, work on every command. `--json` works on the read commands. See [JSON output](/docs/cli#json-output).",
     "",
     ...commands.flatMap((name) => [
       section("##", [name]),
@@ -137,7 +137,9 @@ type Tool = { name: string; text: string; access: Access; link: string; inputs?:
 /** The tools written in `text`'s function `fn`, in their order. */
 const writtenIn = (text: string, fn: string, file: string): Tool[] => {
 const curatedAt = text.indexOf(fn);
-const starts = [...text.slice(curatedAt).matchAll(/json!\(\{ "name": "([a-z_]+)", "title": "([^"]+)", "description": "((?:[^"\\]|\\.)*)"/g)];
+// Only the function itself, up to its closing brace: tools written later in the file aren't its.
+const fnEnd = text.indexOf("\n}\n", curatedAt);
+const starts = [...text.slice(curatedAt, fnEnd < 0 ? undefined : fnEnd).matchAll(/json!\(\{ "name": "([a-z_]+)", "title": "([^"]+)", "description": "((?:[^"\\]|\\.)*)"/g)];
 if (curatedAt < 0 || !starts.length) throw new Error(`Found no written tools in ${file}`);
 return starts.map((m, i) => {
   const at = curatedAt + m.index!;
@@ -161,6 +163,21 @@ const written = [
   ...writtenIn(source, "fn curated()", "mcp.rs"),
   ...writtenIn(sandboxSource, "fn defs()", "sandbox/mcp.rs"),
 ];
+
+// search_api, call_api and read_docs, from mcp.rs's finders(): listed by
+// default in place of the rest of the catalog. Any access may use them.
+const findersAt = source.indexOf("fn finders()");
+const findersText = source.slice(findersAt, source.indexOf("\n}\n", findersAt));
+const finders = [...findersText.matchAll(/json!\(\{ "name": "([a-z_]+)", "title": "[^"]+", "description": "((?:[^"\\]|\\.)*)"/g)].map((m) => {
+  const line = findersText.slice(m.index!).split("\n")[0];
+  return {
+    name: m[1],
+    text: m[2].replace(/\\"/g, '"'),
+    inputs: topKeys(line, line.indexOf("schema(json!(")),
+    required: (/\), &\[([^\]]*)\]\)/.exec(line)?.[1] ?? "").match(/[a-z_]+/g) ?? [],
+  };
+});
+if (findersAt < 0 || finders.length !== 3) throw new Error("Found no search tools in mcp.rs's finders()");
 const generated: Tool[] = [...entries.entries()]
   .filter(([id]) => !COVERED.has(id) && !NOT_TOOLS.has(id))
   .map(([id, e]) => ({
@@ -196,6 +213,13 @@ const writtenTable = [
       } | ${t.access} | [Reference](${t.link}) |`,
   ),
 ].join("\n");
+const inputList = (t: { inputs: string[]; required: string[] }) =>
+  t.inputs.map((p) => `\`${p}\`${t.required.includes(p) ? " (required)" : ""}`).join(", ") || "None";
+const findersTable = [
+  "| Tool | What it does | Inputs |",
+  "| --- | --- | --- |",
+  ...finders.map((t) => `| \`${t.name}\` | ${cell(t.text)} | ${inputList(t)} |`),
+].join("\n");
 const tagTable = (tag: string) =>
   [
     `## ${tag}`,
@@ -223,9 +247,11 @@ writeFileSync(
     "",
     NOTICE,
     "",
-    `Pyo's MCP server has ${all.length} tools. They act as the person who approved the assistant, with the same permission checks as the dashboard.`,
+    `Pyo's MCP server has ${all.length} tools, plus the three [search tools](#search-tools). They act as the person who approved the assistant, with the same permission checks as the dashboard.`,
     "",
-    `An assistant only sees the tools its access allows: ${count("Read")} with **Read only**, ${count("Deploy")} with **Deploy**, ${count("Sandboxes")} with **Sandboxes** and all ${count("Full")} with **Full**. See [access](/docs/mcp#choose-what-it-can-do).`,
+    `An assistant can only use the tools its access allows: ${count("Read")} with **Read only**, ${count("Deploy")} with **Deploy**, ${count("Sandboxes")} with **Sandboxes** and all ${count("Full")} with **Full**. See [access](/docs/mcp#choose-what-it-can-do).`,
+    "",
+    "By default, its tool list has the common tools and the search tools. It finds and runs the others with `search_api` and `call_api`. Connected at `/api/mcp?tools=all`, it lists every tool instead. See [Find more tools](/docs/mcp#find-more-tools).",
     "",
     "The sandbox tools show once your team can use a [sandbox server](/docs/sandbox).",
     "",
@@ -236,6 +262,12 @@ writeFileSync(
     "Start with these. They cover what most conversations need.",
     "",
     writtenTable,
+    "",
+    "## Search tools",
+    "",
+    "These find and run every other tool, and read these docs. Any access can use them. `call_api` runs a tool with the same access checks as calling it by its name. They aren't listed at `/api/mcp?tools=all`.",
+    "",
+    findersTable,
     "",
     ...tags.map(tagTable),
   ].join("\n"),
