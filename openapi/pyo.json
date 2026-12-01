@@ -144,6 +144,70 @@
         "x-pyo-access": "none"
       }
     },
+    "/can-add-server": {
+      "get": {
+        "tags": [
+          "Servers"
+        ],
+        "summary": "Whether the team may add a server",
+        "description": "The same check Pyo makes as a new server, cluster or builder server is\nadded. Always yes when self-hosted. On Pyo Cloud, no without a\nsubscription that covers one more server, with the reason.\n\nAPI key access: **read**.",
+        "operationId": "getCanAddServer",
+        "parameters": [
+          {
+            "name": "team",
+            "in": "query",
+            "description": "The team's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether it may, and why not.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CanAddServer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No API key, or not a valid one (revoked, expired or mistyped).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such team, or you aren't in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on Pyo's side. It's logged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-pyo-access": "read"
+      }
+    },
     "/ops": {
       "post": {
         "tags": [
@@ -4706,7 +4770,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`sandboxes`, newest first, each with `id`, `name`, `teamId`, `projectId`, `serverId`, `server`, `template`, `templateId`, `state` (\"creating\", \"running\", \"pausing\", \"paused\", \"resuming\", \"stopping\", \"stopped\" or \"failed\"), `preparing` (true while it waits for its server to make its template), `runtime` (\"firecracker\" or \"gvisor\"), `cpus`, `memoryMib`, `diskMib`, `network`, `isolation`, `labels`, `env` (names only), `url` (its server's daemon, HTTPS on the server's tailnet name, or null while `serverNeedsUpdate`), `serverNeedsUpdate` (its server joined before 0.52.0 and takes no commands until it's updated), `edgeUrl` (its server's edge proxy, or null), `ports` (each `port`, `public` and `url`), `error`, `createdBy`, `createdAt`, `startedAt`, `expiresAt` (null when it runs until it's deleted), `pausedAt` and `endedAt`. Also `limits` (the team's, `maxTtlSecs` null when there's no limit) and `inUse` (what its sandboxes take now).",
+            "description": "`sandboxes`, newest first, each with `id`, `name`, `teamId`, `projectId`, `serverId`, `server`, `template`, `templateId`, `state` (\"creating\", \"running\", \"pausing\", \"paused\", \"resuming\", \"stopping\", \"stopped\" or \"failed\"), `preparing` (true while it waits for its server to make its template), `runtime` (\"firecracker\" or \"gvisor\"), `cpus`, `memoryMib`, `diskMib`, `network`, `isolation`, `labels`, `env` (names only), `url` (where its server's daemon is called: HTTPS on the server's tailnet name, this Pyo at `/api/sandbox-proxy` for a server without Tailscale, or null while `serverNeedsUpdate`), `proxied` (true when its server has no Tailscale, so calls to it go through Pyo, left out otherwise), `serverNeedsUpdate` (its server joined before 0.52.0 and takes no commands until it's updated), `edgeUrl` (its server's edge proxy, or null), `ports` (each `port`, `public` and `url`), `error`, `createdBy`, `createdAt`, `startedAt`, `expiresAt` (null when it runs until it's deleted), `pausedAt` and `endedAt`. Also `limits` (the team's, `maxTtlSecs` null when there's no limit) and `inUse` (what its sandboxes take now).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4753,7 +4817,7 @@
           "Sandboxes"
         ],
         "summary": "Create a sandbox",
-        "description": "Makes an isolated machine from a sandbox template on one of the team's\nsandbox servers (or the installation's), within the team's limits. It\nruns until its lifetime ends or it's deleted. The answer has the\n`connection`: the server's address and a token, valid an hour, for exec,\nterminals, files and ports there. Ask for a new token with\n`createSandboxToken`. `teamId` may be left out when the API key (or\nyou) can use only one team. `server` runs it on that server only.\n\nA server that doesn't have Pyo's template `base` (or `desktop`) yet\nmakes it first: the first sandbox from it there takes a minute or so\nlonger, and later ones start at once.\n\nAPI key access: **sandboxes**.",
+        "description": "Makes an isolated machine from a sandbox template on one of the team's\nsandbox servers (or the installation's), within the team's limits. It\nruns until its lifetime ends or it's deleted. The answer has the\n`connection`: the server's address and a token, valid an hour, for exec,\nterminals, files and ports there. A server with Tailscale answers on\nyour tailnet. One without is called through Pyo, at the `url` the\nconnection gives, and its desktop and web pages don't open until it has\nTailscale. Ask for a new token with\n`createSandboxToken`. `teamId` may be left out when the API key (or\nyou) can use only one team. `server` runs it on that server only.\n\nA server that doesn't have Pyo's template `base` (or `desktop`) yet\nmakes it first: the first sandbox from it there takes a minute or so\nlonger, and later ones start at once.\n\nAPI key access: **sandboxes**.",
         "operationId": "createSandbox",
         "requestBody": {
           "content": {
@@ -4767,7 +4831,7 @@
         },
         "responses": {
           "201": {
-            "description": "`sandbox` (as in `listSandboxes`) and `connection`: `url`, `sandboxId`, `token` and `expiresAt`.",
+            "description": "`sandbox` (as in `listSandboxes`) and `connection`: `url`, `sandboxId`, `token`, `expiresAt`, `webUrl` (on your tailnet only) and `proxied` (true for a server without Tailscale, left out otherwise).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5331,7 +5395,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The connection: `url`, `sandboxId`, `token` and `expiresAt`.",
+            "description": "The connection: `url`, `sandboxId`, `token`, `expiresAt`, `webUrl` (on your tailnet only) and `proxied` (true for a server without Tailscale, left out otherwise).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5574,7 +5638,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`servers`, each with `id`, `teamId` (null for the installation's), `name`, `address`, `state` (\"joining\", \"ready\", \"unreachable\" or \"refused\"), `enabled`, `runtime` (\"firecracker\" or \"gvisor\", what runs its sandboxes, null until it reports), `capability` (`runtime`, `kvm`, `bootMs`, `arch`, `cpus`, `memory`, `disk`, `gvisorVersion` and the checks), `summary` (one line about it), `capacity`, `templates`, `daemonVersion`, `lastReportAt`, `error`, `sandboxes` (how many run there), `createdAt`, `outbound` (it gets its work over its channel), `tailnetName` (its name on the team's tailnet), `needsUpdate` (it joined before 0.52.0 and takes no commands until resetSandboxServerAccess gives the command that updates it), `edgeDomain` and, with an edge domain, `edge`: its `domain`, `https` (whether it serves HTTPS), `cert` (`state`: \"none\", \"issuing\", \"ready\" or \"failed\", `notAfter`, `issuedAt`, `error`, `served`), `cloudflare` (the connected zone that covers it: `teamId`, `zone`, `canEdit`, or null) and `dns` (`name`, the `records` to point it at the server, and what Pyo `made`).",
+            "description": "`servers`, each with `id`, `teamId` (null for the installation's), `name`, `address`, `state` (\"joining\", \"ready\", \"unreachable\" or \"refused\"), `enabled`, `runtime` (\"firecracker\" or \"gvisor\", what runs its sandboxes, null until it reports), `capability` (`runtime`, `kvm`, `bootMs`, `arch`, `cpus`, `memory`, `disk`, `gvisorVersion` and the checks), `summary` (one line about it), `capacity`, `templates`, `daemonVersion`, `lastReportAt`, `error`, `sandboxes` (how many run there), `createdAt`, `outbound` (it gets its work over its channel), `proxied` (it has no Tailscale, so calls to its sandboxes go through Pyo), `tailnetName` (its name on the team's tailnet, null without Tailscale), `needsUpdate` (it joined before 0.52.0 and takes no commands until resetSandboxServerAccess gives the command that updates it), `edgeDomain` and, with an edge domain, `edge`: its `domain`, `https` (whether it serves HTTPS), `cert` (`state`: \"none\", \"issuing\", \"ready\" or \"failed\", `notAfter`, `issuedAt`, `error`, `served`), `cloudflare` (the connected zone that covers it: `teamId`, `zone`, `canEdit`, or null) and `dns` (`name`, the `records` to point it at the server, and what Pyo `made`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5621,7 +5685,7 @@
           "Sandboxes"
         ],
         "summary": "Add a sandbox server",
-        "description": "Makes a server's one-time join code and the command to run on it. The\ncode works once, for 15 minutes. The command joins your tailnet, installs\nPyo's sandbox daemon, checks what the server can run (Firecracker where it\nhas KVM, gVisor elsewhere) and joins Pyo. The server then gets its work\nfrom Pyo over HTTPS: Pyo never calls it. Adding a server that hasn't\njoined yet again makes a new code. Team owners and admins. Needs\nTailscale. On Pyo Cloud, use createSandboxJoinCode.\n\nAPI key access: **full**.",
+        "description": "Makes a server's one-time join code and the command to run on it. The\ncode works once, for 15 minutes. The command,\n`curl -fsSL <url>/server.sh | bash -s -- sandbox <token>`, runs\npyo-server with one token that carries the code. It installs Pyo's\nsandbox daemon, checks what the server can run (Firecracker where it has KVM,\ngVisor elsewhere) and joins Pyo. The server then gets its work from Pyo\nover HTTPS: Pyo never calls it. With Tailscale set up, the command also\njoins your tailnet, and the terminal, files and desktop open there.\nWithout, the server joins with its code alone at Pyo's public HTTPS\naddress, the terminal and files go through Pyo, and the desktop needs\nTailscale. Adding a server that hasn't joined yet again makes a new\ncode. With `id`, asking again changes that server until it joins. Team\nowners and admins. On Pyo Cloud, use createSandboxJoinCode.\n\nAPI key access: **full**.",
         "operationId": "addSandboxServer",
         "requestBody": {
           "content": {
@@ -5645,7 +5709,7 @@
             }
           },
           "400": {
-            "description": "A bad name, or Tailscale isn't set up.",
+            "description": "A bad name or `id`, or the team's Tailscale needs setting up again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5664,8 +5728,28 @@
               }
             }
           },
+          "404": {
+            "description": "`id` is another team's server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "409": {
-            "description": "A server with that name has joined already, Pyo isn't on the tailnet yet, or the server's tailnet can't reach Pyo.",
+            "description": "A server with that name is there already, the server with that `id` has joined, Pyo isn't on the tailnet yet, the server's tailnet can't reach Pyo, or there's no Tailscale and Pyo has no HTTPS address the server can reach.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many codes for the team in an hour.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5694,7 +5778,7 @@
           "Sandboxes"
         ],
         "summary": "Buy a sandbox server at a cloud provider",
-        "description": "Makes a server in the team's Hetzner project and sets it up as a sandbox\nserver, the way Pyo makes a cluster's servers there. Read the locations,\nserver types and prices with getCloudOptions first. On its first boot it\njoins your tailnet and runs sandbox.sh with a one-time code. Hetzner\nCloud servers have no KVM, so it runs sandboxes on gVisor. Follow it in\nthe server's `cloud` (creating, booting, joining, ready) and `state`.\nWithout `confirm` it answers 409 with the monthly price. Confirm that\nwith the user, then send it again with `confirm: true`. Team owners and\nadmins. Needs Tailscale and the team's Hetzner connection.\n\nAPI key access: **full**.",
+        "description": "Makes a server in the team's Hetzner project and sets it up as a sandbox\nserver, the way Pyo makes a cluster's servers there. Read the locations,\nserver types and prices with getCloudOptions first. On its first boot\npyo-server joins your tailnet and sets it up with a one-time code. Hetzner\nCloud servers have no KVM, so it runs sandboxes on gVisor. Follow it in\nthe server's `cloud` (creating, booting, joining, ready) and `state`.\nWithout `confirm` it answers 409 with the monthly price. Confirm that\nwith the user, then send it again with `confirm: true`. Team owners and\nadmins. Needs Tailscale and the team's Hetzner connection.\n\nAPI key access: **full**.",
         "operationId": "createCloudSandboxServer",
         "requestBody": {
           "content": {
@@ -5777,7 +5861,7 @@
           "Sandboxes"
         ],
         "summary": "Make a sandbox server's join code",
-        "description": "On Pyo Cloud: adds a sandbox server to the team, or makes a new code for\none that hasn't joined yet, and the command to run on it. The code works\nonce, for 15 minutes. The command joins your tailnet with a key from your\nteam's Tailscale, installs Pyo's sandbox daemon and joins Pyo over\nHTTPS. The server then gets its work from Pyo, which never reaches into\nyour tailnet. Team owners and admins. Needs Tailscale on Integrations.\n\nAPI key access: **full**.",
+        "description": "On Pyo Cloud: adds a sandbox server to the team, or makes a new code for\none that hasn't joined yet, and the command to run on it. The code works\nonce, for 15 minutes. The command,\n`curl -fsSL <url>/server.sh | bash -s -- sandbox <token>`, runs\npyo-server with one token that carries the code. It installs Pyo's\nsandbox daemon and joins Pyo over HTTPS. The server then gets its work from Pyo. With\nTailscale on Integrations, the command also joins your tailnet with a\nkey from your team's Tailscale, and the terminal, files and desktop\nopen there. Without, the server joins with its code alone, the terminal\nand files go through Pyo, and the desktop needs Tailscale. With `id`,\nasking again changes that server until it joins. Team owners and\nadmins.\n\nAPI key access: **full**.",
         "operationId": "createSandboxJoinCode",
         "requestBody": {
           "content": {
@@ -5801,7 +5885,7 @@
             }
           },
           "400": {
-            "description": "A bad name, or Tailscale isn't set up.",
+            "description": "A bad name or `id`, or the team's Tailscale needs setting up again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5820,8 +5904,18 @@
               }
             }
           },
+          "404": {
+            "description": "`id` is another team's server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "409": {
-            "description": "A server with that name has joined already, the cluster that keeps your Tailscale isn't connected, or this Pyo adds sandbox servers with addSandboxServer.",
+            "description": "A server with that name is there already, the server with that `id` has joined, the cluster that keeps your Tailscale isn't connected, or this Pyo adds sandbox servers with addSandboxServer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5860,7 +5954,7 @@
           "Sandboxes"
         ],
         "summary": "Reset a sandbox server's access",
-        "description": "The server's key stops working at once, and its waiting commands fail.\nAnswers with a new command for the same server, which works once, for 15\nminutes. Run it there to join again. On a self-hosted Pyo, a server that\nshows `needsUpdate` gets the command that updates it instead (Update):\nit takes no commands until the command runs there. Its sandboxes keep\nrunning. Team owners and admins, or the installation's admin for its own\nservers.\n\nAPI key access: **full**.",
+        "description": "The server's key stops working at once, and its waiting commands fail.\nAnswers with a new command for the same server, which works once, for 15\nminutes. Run it there to join again. On a self-hosted Pyo, a server that\nshows `needsUpdate` gets the command that updates it instead (Update):\nit takes no commands until the command runs there. Its sandboxes keep\nrunning. The new command joins the server the way that fits now: on\nyour tailnet once Tailscale is set up, without it otherwise. So it also\nmoves a server onto the tailnet, or off it. Team owners and admins, or\nthe installation's admin for its own servers.\n\nAPI key access: **full**.",
         "operationId": "resetSandboxServerAccess",
         "parameters": [
           {
@@ -5905,7 +5999,7 @@
             }
           },
           "409": {
-            "description": "On Pyo Cloud, the server doesn't join over HTTPS. Or the cluster that keeps your Tailscale isn't connected, or the server's tailnet can't reach Pyo.",
+            "description": "On Pyo Cloud, the server doesn't join over HTTPS. Or the cluster that keeps your Tailscale isn't connected, the server's tailnet can't reach Pyo, or there's no Tailscale and Pyo has no HTTPS address the server can reach.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5938,13 +6032,77 @@
         "x-pyo-access": "full"
       }
     },
+    "/sandbox-servers/{id}/keep": {
+      "post": {
+        "tags": [
+          "Sandboxes"
+        ],
+        "summary": "Keep a sandbox server that hasn't joined",
+        "description": "A server added with an `id` that never joins is removed a day after\nits last code runs out. This keeps it until it's removed, with\nresetSandboxServerAccess for a new command. Fine for a server that's\nkept already. Team owners and admins, or the installation's admin for\nits own servers.\n\nAPI key access: **full**.",
+        "operationId": "keepSandboxServer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The sandbox server's id, `sbs_…`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`ok`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No API key, or not a valid one (revoked, expired or mistyped).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such sandbox server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on Pyo's side. It's logged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-pyo-access": "full"
+      }
+    },
     "/sandbox-servers/{id}": {
       "delete": {
         "tags": [
           "Sandboxes"
         ],
         "summary": "Remove a sandbox server",
-        "description": "Deletes its sandboxes where it still answers, and forgets it. To take the\ndaemon off the server, run `sandbox.sh --uninstall` there. A server Pyo\nmade at a cloud provider leaves your tailnet and is deleted there, which\ntakes `confirm`.\n\nAPI key access: **full**.",
+        "description": "Deletes its sandboxes where it still answers, and forgets it. To take the\ndaemon off the server, run `pyo-server uninstall` there. A server set up\nwith sandbox.sh before 0.53.0 takes `sandbox.sh --uninstall`. A server Pyo\nmade at a cloud provider leaves your tailnet and is deleted there, which\ntakes `confirm`. With `draft`, only a server that never joined is\nremoved, and one that joined is left alone.\n\nAPI key access: **full**.",
         "operationId": "removeSandboxServer",
         "parameters": [
           {
@@ -5964,11 +6122,20 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "draft",
+            "in": "query",
+            "description": "Only take back a server that never joined, as a form that added it\nwith an `id` does when it's left. One that joined is left alone.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "`ok`, `stopped` (how many sandboxes ended) and `deleting` (whether it's being deleted at the provider).",
+            "description": "`ok`, `removed` (false with `draft` when it was left alone), `stopped` (how many sandboxes ended) and `deleting` (whether it's being deleted at the provider). With `draft` also `joined`: whether it was left alone because it joined.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6727,6 +6894,13 @@
               "null"
             ],
             "description": "A domain whose wildcard points at the server, like sbx.example.com.\nSandbox ports are then served at `<port>-<sandbox>.<domain>` on\nports 80 and 443. Pyo gets the certificate for `*.<domain>` when the\nteam's Cloudflare connection covers the domain\n(`issueSandboxServerCertificate`). Otherwise it goes in\n/etc/pyo-sandbox/edge on the server."
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A new id you choose, for a form that shows the command as it's\nfilled in: `sbs_` then 4 to 40 lowercase letters, digits, dashes or\nunderscores. Ask again with the same id to rename the server or\nchange its edge domain until it joins: its older codes stop\nworking and the answer has a new command. A server added this way\nthat never joins is removed a day after its last code runs out,\nunless `keepSandboxServer` or `resetSandboxServerAccess` kept it."
           }
         },
         "additionalProperties": false
@@ -6990,6 +7164,25 @@
               "null"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "CanAddServer": {
+        "type": "object",
+        "description": "Whether a team may add a server.",
+        "required": [
+          "allowed"
+        ],
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why not, when it may not. Null when it may."
           }
         }
       },
@@ -7285,7 +7478,7 @@
         "properties": {
           "url": {
             "type": "string",
-            "description": "The sandbox server's daemon, on your tailnet: HTTPS on the server's\ntailnet name."
+            "description": "Where to call the sandbox's server. On your tailnet: HTTPS on the\nserver's tailnet name. For a server without Tailscale: this Pyo,\nat `/api/sandbox-proxy`, which passes the calls on. Add\n`/v1/sandboxes/{id}/…` either way."
           },
           "sandboxId": {
             "type": "string"
@@ -7305,7 +7498,11 @@
               "string",
               "null"
             ],
-            "description": "Where its ports' web pages open over HTTPS on your tailnet, like the\ndesktop's screen: `<webUrl>/v1/sandboxes/{id}/web/{port}/`, with the\ntoken once as `?pyo_token=`. The same as `url`."
+            "description": "Where its ports' web pages open over HTTPS on your tailnet, like the\ndesktop's screen: `<webUrl>/v1/sandboxes/{id}/web/{port}/`, with the\ntoken once as `?pyo_token=`. The same as `url`. Left out for a\nserver without Tailscale: web pages need the tailnet."
+          },
+          "proxied": {
+            "type": "boolean",
+            "description": "The calls go through Pyo, since the server has no Tailscale. Left\nout otherwise."
           }
         }
       },
@@ -7378,7 +7575,7 @@
       "CreateCloudClusterOp": {
         "type": "object",
         "title": "Create cloud cluster",
-        "description": "Add a cluster whose first server Pyo makes at a cloud provider (team admins). It runs connect.sh there the way Add cluster's command does, over your tailnet. Without `confirm` it answers 409 with the monthly price. Confirm that with the user, then send it again with `confirm: true`.\n\nAPI key access: **full**.",
+        "description": "Add a cluster whose first server Pyo makes at a cloud provider (team admins). pyo-server connects it there the way Add cluster's command does, over your tailnet. Without `confirm` it answers 409 with the monthly price. Confirm that with the user, then send it again with `confirm: true`.\n\nAPI key access: **full**.",
         "required": [
           "op",
           "id",
@@ -7556,7 +7753,7 @@
       "CreateClusterOp": {
         "type": "object",
         "title": "Create cluster",
-        "description": "Add a cluster. The response has the command that connects its first server.\n\nAPI key access: **full**.",
+        "description": "Add a cluster. The response has the command that connects its first server: `curl -fsSL <url>/server.sh | bash -s -- connect <token>`, which runs pyo-server with one token. On the machine Pyo itself runs on, it runs connect.sh from Pyo there.\n\nAPI key access: **full**.",
         "required": [
           "op",
           "id",
@@ -7874,7 +8071,7 @@
         "properties": {
           "teamId": {
             "type": "string",
-            "description": "The team whose server it is. It needs Tailscale (Integrations)."
+            "description": "The team whose server it is. With Tailscale on Integrations it\njoins the team's tailnet. Without, it joins with its code alone."
           },
           "name": {
             "type": "string",
@@ -7886,6 +8083,13 @@
               "null"
             ],
             "description": "A domain whose wildcard points at the server, as for\n`addSandboxServer`."
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A new id you choose, as for `addSandboxServer`: `sbs_` then 4 to 40\nlowercase letters, digits, dashes or underscores. Ask again with\nthe same id to rename the server or change its edge domain until\nit joins."
           }
         },
         "additionalProperties": false
@@ -9552,7 +9756,7 @@
       "JoinServerOp": {
         "type": "object",
         "title": "Join server",
-        "description": "A script that joins a new server to a cluster (its token is valid for an hour).\n\nAPI key access: **full**.",
+        "description": "The command that joins a new server to a cluster: `curl -fsSL <url>/server.sh | bash -s -- join <token>`, which runs pyo-server with one token (valid for an hour).\n\nAPI key access: **full**.",
         "required": [
           "op",
           "clusterId",
