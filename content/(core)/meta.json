@@ -32,6 +32,7 @@
     "---Infrastructure---",
     "clusters",
     "servers",
+    "pyo-server",
     "builders",
     "images",
     "high-availability",
