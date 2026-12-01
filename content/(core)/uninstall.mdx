@@ -3,11 +3,12 @@ title: Uninstalling Pyo
 description: Remove a server, disconnect a cluster, or remove Pyo from your machine.
 ---
 
-There are three ways to take Pyo off your machines:
+There are four ways to take Pyo off your machines:
 
 - [Remove a server](#remove-a-server) from a cluster.
 - [Disconnect a cluster](#disconnect-a-cluster) that already had Kubernetes, and keep the cluster.
 - [Uninstall Pyo](#uninstall-pyo) from the machine you installed it on.
+- [Take a sandbox server off a machine](/docs/sandbox#take-it-off-a-machine).
 
 ## Before you start
 
@@ -30,9 +31,9 @@ There are three ways to take Pyo off your machines:
 
 3. Once the machine goes offline, Pyo removes it from the cluster.
 
-This deletes k3s and everything it kept on that machine, including the files of any volumes there. A server whose volumes keep data on its disk can't be drained, so move or delete those services first, and delete detached volumes that are on it. A server that's already offline is removed with **Remove by force** instead.
+This deletes k3s and everything it kept on that machine, including the files of any volumes there. On a joined server, `pyo-server uninstall` removes nothing and points to this script. A server whose volumes keep data on its disk can't be drained, so move or delete those services first, and delete detached volumes that are on it. A server that's already offline is removed with **Remove by force** instead.
 
-The machine stays on your tailnet. If [`join.sh`](/docs/servers) installed the NVIDIA Container Toolkit, it stays too. To remove the firewall rules it added, find the ones marked `Pyo ingress` or `k3s over Tailscale` and delete them by number:
+The machine stays on your tailnet. If the [join command](/docs/servers) installed the NVIDIA Container Toolkit, it stays too. To remove the firewall rules it added, find the ones marked `Pyo ingress` or `k3s over Tailscale` and delete them by number:
 
 ```bash
 sudo ufw status numbered
@@ -63,10 +64,10 @@ This removes everything Pyo put into a cluster and leaves the cluster itself, wi
 3. On the cluster's first server, run:
 
    ```bash
-   curl -fsSL https://your-pyo/install/connect.sh | bash -s -- --uninstall
+   curl -fsSL https://your-pyo/install/server.sh | bash -s -- uninstall
    ```
 
-   Put your Pyo's address in place of `https://your-pyo`, as in the cluster's commands in the dashboard.
+   Put your Pyo's address in place of `https://your-pyo`, as in the cluster's commands in the dashboard. It runs [`pyo-server uninstall`](/docs/pyo-server#uninstall). On a server that has `pyo-server` already, `sudo pyo-server uninstall` does the same. The command from before 0.53.0, `connect.sh` with `--uninstall`, still works.
 
 It lists what it will remove, and asks you to type `yes`. It stops the agent first, so nothing is put back, then removes:
 
@@ -79,7 +80,7 @@ It lists what it will remove, and asks you to type `yes`. It stops the agent fir
 | cert-manager, if Pyo installed it and nothing else uses it | `cert-manager` |
 | Join tokens, the GPU device plugin and a DNS disruption budget | Pyo's own objects in `kube-system` |
 
-It only deletes objects Pyo made, found by their names and Pyo's labels. Other namespaces, the Gateway API and k3s's own components stay. A volume with a `Retain` policy keeps its data on the server's disk. The script lists those with their paths.
+It only deletes objects Pyo made, found by their names and Pyo's labels. Other namespaces, the Gateway API and k3s's own components stay. A volume with a `Retain` policy keeps its data on the server's disk. It lists those with their paths. Run on the server, it also removes [automatic updates](/docs/cloud/agent-updates) when they're set up there.
 
 | Option | What it does |
 | --- | --- |
@@ -87,20 +88,27 @@ It only deletes objects Pyo made, found by their names and Pyo's labels. Other n
 | `--dry-run` | Only lists what it would delete. |
 | `--yes` | Doesn't ask first, for scripts. |
 
-With `--keep-data`, the volumes in the namespaces it removes, like Pyo's own database, registry and backup store when Pyo itself goes, are set to `Retain` first. Their data and their PersistentVolumes stay. When it's done, the script lists each one with its directory and server, for example `/var/lib/rancher/k3s/storage/pvc-…`, and `--dry-run` lists them beforehand. To delete them later:
+With `--keep-data`, the volumes in the namespaces it removes, like Pyo's own database, registry and backup store when Pyo itself goes, are set to `Retain` first. Their data and their PersistentVolumes stay. When it's done, it lists each one with its directory and server, for example `/var/lib/rancher/k3s/storage/pvc-…`, and `--dry-run` lists them beforehand. To delete them later:
 
 ```bash
 sudo k3s kubectl delete pv <name> …
 sudo rm -rf <directory>   # on the server it's on
 ```
 
-With `--keep-data`, run the script before you remove the cluster in Pyo. Your services stay on the cluster, and it shows as unreachable. After 10 minutes, choose **Remove anyway** on its **Settings** tab. Pyo then forgets the cluster, its services, databases and volumes, and leaves everything on the cluster as it is.
+With `--keep-data`, run it before you remove the cluster in Pyo. Your services stay on the cluster, and it shows as unreachable. After 10 minutes, choose **Remove anyway** on its **Settings** tab. Pyo then forgets the cluster, its services, databases and volumes, and leaves everything on the cluster as it is.
 
-The script uses k3s's `kubectl`. To run it from another machine against any cluster, set `KUBECONFIG`, and leave out `sudo`.
+On the server it uses k3s's `kubectl`. To run it from another Linux machine against any cluster, install `pyo-server` there, then run it with `KUBECONFIG` set and without `sudo`:
+
+```bash
+curl -fsSL https://pyo.dev/v/0.53.0/server.sh | bash -s -- version
+KUBECONFIG=~/.kube/config pyo-server uninstall
+```
+
+It uses that machine's `kubectl`.
 
 The machine Pyo itself runs on is disconnected by [uninstalling Pyo](#uninstall-pyo).
 
-If `connect.sh` installed k3s and you don't need the cluster any more, remove it in Pyo, then run `sudo /usr/local/bin/k3s-uninstall.sh` on its first server and `sudo /usr/local/bin/k3s-agent-uninstall.sh` on the others. That deletes the whole cluster with its data.
+If the connect command installed k3s and you don't need the cluster any more, remove it in Pyo, then run `sudo /usr/local/bin/k3s-uninstall.sh` on its first server and `sudo /usr/local/bin/k3s-agent-uninstall.sh` on the others. That deletes the whole cluster with its data.
 
 ## Uninstall Pyo
 

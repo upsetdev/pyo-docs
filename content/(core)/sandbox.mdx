@@ -74,7 +74,7 @@ Pyo makes the server in your team's [Hetzner](/docs/hetzner) project, the same w
 3. Pick a location and a server type. Pyo reads the types, their vCPUs, memory, disk and monthly prices from Hetzner as you pick. Prices are before VAT and include the IPv4 address.
 4. Choose **Create**. Pyo shows the monthly price and asks once more.
 
-The page then follows the server: **Creating**, **Booting**, **Joining**, **Ready**. On its first boot the server joins your tailnet with a single-use key, gets a one-time join code from Pyo over the tailnet and runs `sandbox.sh` with it. Then it joins Pyo over HTTPS, like a server you add from the command line. Nothing else secret is in its setup. If your tailnet has Tailnet Lock on, Pyo shows the command to sign the server. You can leave the page while it sets up. The **Sandboxes** page shows its progress too.
+The page then follows the server: **Creating**, **Booting**, **Joining**, **Ready**. On its first boot the server joins your tailnet with a single-use key, gets a one-time join code from Pyo over the tailnet and runs [`pyo-server`](/docs/pyo-server) with it. Then it joins Pyo over HTTPS, like a server you add from the command line. Nothing else secret is in its setup. If your tailnet has Tailnet Lock on, Pyo shows the command to sign the server. You can leave the page while it sets up. The **Sandboxes** page shows its progress too.
 
 Hetzner Cloud servers have no KVM, so they run sandboxes on [gVisor](#what-gvisor-cant-do). Pyo puts them behind a Hetzner firewall that lets in only the web (80 and 443) and Tailscale, and they run nothing else.
 
@@ -109,15 +109,15 @@ The CLI gives the same command:
 pyo sandbox servers add sbx-1
 ```
 
-With Tailscale, the command looks like this:
+The command looks like this:
 
 ```bash
-curl -fsSL https://pyo.dev/v/0.52.2/sandbox.sh | bash -s -- \
-  --pyo-url https://pyo.tail1234.ts.net --server sbs_abc123 --name sbx-1 \
-  --code 9f2c... --tailscale-key tskey-auth-... --command-key Qm9h... --version 0.52.2
+curl -fsSL https://pyo.dev/v/0.53.0/server.sh | bash -s -- sandbox pyos1_eyJweW9VcmwiOi...
 ```
 
-It joins your tailnet, gets an HTTPS certificate for its name there, installs the daemon, Firecracker and the guest kernel, checks what the server can run and joins Pyo. A server without KVM gets gVisor too, and is checked again.
+It downloads [`pyo-server`](/docs/pyo-server) for your Pyo's release, checks it and runs it. The token carries Pyo's address, the server's ID and name, its one-time code, Pyo's command key, the edge domain when you gave one and, with Tailscale, a single-use Tailscale key. `pyo-server token show` prints it with the secrets hidden. See [The token](/docs/pyo-server#the-token).
+
+With Tailscale, it joins your tailnet, gets an HTTPS certificate for its name there, installs the daemon, Firecracker and the guest kernel, checks what the server can run and joins Pyo. A server without KVM gets gVisor too, and is checked again.
 
 The server reaches Pyo at Pyo's address on your tailnet. A team with a tailnet of its own reaches Pyo at its public address instead. If Pyo has none, adding the server says so. Turn on **Public dashboard** on the [Tailscale](/docs/tailscale#closing-the-public-dashboard) card first.
 
@@ -127,7 +127,7 @@ A machine that's on a tailnet already, but not as one of Pyo's servers, is left 
 
 The server's daemon answers only on your tailnet, at `https://<name>.<tailnet>.ts.net:7443`. Only ports 80 and 443 are public, for the edge proxy that serves sandbox ports.
 
-With ufw active, `sandbox.sh` opens 7443 on `tailscale0` and closes 7070, which Pyo used before 0.52.0.
+With ufw active, the command opens 7443 on `tailscale0` and closes 7070, which Pyo used before 0.52.0.
 
 Sandbox servers show on the **Clusters** page as their own group, with their runtime, CPUs, memory, disk and sandboxes.
 
@@ -138,17 +138,11 @@ A sandbox server needs no Tailscale and no cluster. Nobody picks how a server jo
 - **With Tailscale**, when your team has Tailscale set up, or Pyo's own server is on a tailnet.
 - **Without Tailscale**, when neither is.
 
-The form then says "Without Tailscale, the terminal and files go through Pyo. The desktop needs Tailscale." The command has `--no-tailscale` in place of `--tailscale-key`:
-
-```bash
-curl -fsSL https://pyo.dev/v/0.52.2/sandbox.sh | bash -s -- \
-  --pyo-url https://pyo.example --server sbs_abc123 --name sbx-1 \
-  --code 9f2c... --no-tailscale --command-key Qm9h... --version 0.52.2
-```
+The form then says "Without Tailscale, the terminal and files go through Pyo. The desktop needs Tailscale." The command's token then carries no Tailscale key, and `pyo-server token show` shows `relay: true`.
 
 It installs and changes nothing of Tailscale. The server joins Pyo with its one-time code alone, at Pyo's public HTTPS address. If Pyo has none, adding the server says "Pyo has no HTTPS address this server can reach. Open the public dashboard or set up Tailscale, then add the server again."
 
-Nothing on the server listens for browsers and SDKs. The server opens its own connections to Pyo and takes their calls there. With ufw active, `sandbox.sh` opens only 80 and 443, for the edge. The script ends with "The terminal and files open in Pyo."
+Nothing on the server listens for browsers and SDKs. The server opens its own connections to Pyo and takes their calls there. With ufw active, the command opens only 80 and 443, for the edge. It ends with "The terminal and files open in Pyo."
 
 The **Clusters** page shows **Proxied** where a server's tailnet name would be: its calls are proxied by Pyo. So does a sandbox's page.
 
@@ -200,12 +194,12 @@ On Pyo Cloud, a plain command call that sends nothing back for 100 seconds is cu
 ### Move a server onto your tailnet
 
 1. Set up [Tailscale](/docs/tailscale) for your team on **Integrations**.
-2. On the **Clusters** page, choose **Reset access** on the server's menu. Pyo stops taking the server's key at once and shows a new command, now with `--tailscale-key`.
+2. On the **Clusters** page, choose **Reset access** on the server's menu. Pyo stops taking the server's key at once and shows a new command, whose token now carries a Tailscale key.
 3. Run the command on the server as root. It installs Tailscale, joins your tailnet, gets the server's HTTPS certificate and joins Pyo again.
 
 Its sandboxes keep running. The terminal, files and desktop then open on your tailnet.
 
-It works the other way too. When there's no Tailscale any more, **Reset access** gives a command with `--no-tailscale`. It removes the server's certificate and its renewal timer. Tailscale itself stays on the machine.
+It works the other way too. When there's no Tailscale any more, **Reset access** gives a command without a Tailscale key. It removes the server's certificate and its renewal timer. Tailscale itself stays on the machine.
 
 If Tailscale is set up but can't be used, like when the cluster that keeps it is offline, Pyo doesn't add the server without Tailscale. It says what's wrong instead.
 
@@ -222,7 +216,7 @@ A Pyo Cloud team adds a sandbox server with one command. The server needs no clu
 How the server joins depends on your team's [Tailscale](/docs/cloud/differences#tailscale) on **Integrations**:
 
 - **With it**, the command carries a single-use key from your team's Tailscale. The server joins your tailnet, gets an HTTPS certificate for its name there, then joins Pyo Cloud over HTTPS. The cluster that keeps your Tailscale has to be connected when you add the server.
-- **Without it**, the command has `--no-tailscale`. The server joins Pyo Cloud with its one-time code alone. See [Without Tailscale](#without-tailscale).
+- **Without it**, the command carries no Tailscale key. The server joins Pyo Cloud with its one-time code alone. See [Without Tailscale](#without-tailscale).
 
 Either way the server reaches Pyo Cloud over HTTPS, at the address your clusters' agents use. It gets its work there with a key of its own, and every command is signed for that one server. Pyo Cloud never connects to the server and never reaches into your tailnet. See [How Pyo and the server talk](#how-pyo-and-the-server-talk).
 
@@ -238,34 +232,60 @@ Pyo Cloud doesn't have:
 
 ### How the files are checked
 
-The sandbox server's files come with each Pyo release. Before anything changes on the server, `sandbox.sh` checks the release's `release.json` against its Sigstore signature, as the [installer](/docs/updating-pyo#check-for-updates) does. Then it checks the files against the SHA-256 that `release.json` lists for that architecture in its `sandbox` field, and gVisor's files against its `sandboxGvisor` field. gVisor is a pinned release, checked against its own SHA-512 when Pyo's release is made. If anything doesn't match, nothing is installed.
+The sandbox server's files come with each Pyo release. [`server.sh` checks `pyo-server`](/docs/pyo-server#how-pyo-server-is-checked) before it runs. Before anything changes on the server, `pyo-server` checks the release's `release.json` against its Sigstore signature, for exactly its own release. Then it checks the files against the SHA-256 that `release.json` lists for that architecture in its `sandbox` field, and gVisor's files against its `sandboxGvisor` field. gVisor is a pinned release, checked against its own SHA-512 when Pyo's release is made. If anything doesn't match, nothing is installed.
 
-### sandbox.sh options
+### Options
 
-The dashboard fills in the options that join the server. These change how it installs:
+Pyo's command carries everything that joins the server. You can add these after the token. They change how it installs:
 
 | Option | What it does |
 | --- | --- |
-| `--version X` | The Pyo release whose sandbox files to install, like `0.4.2`. |
-| `--dev-commit C` | For a development build of Pyo: the files CI published for commit `C` on `dev`, instead of a release's. Their `release.json` must be signed by Pyo's development workflow on `dev` and name that commit, and the files must match the SHA-256 it lists. A development build's command uses it in place of `--version`. |
-| `--bundle FILE` | Sandbox files from a file or URL instead of the release. Also `PYO_SANDBOX_BUNDLE`. They're checked against `--bundle-sha256`, or else against the signed `release.json` of `--version`. |
-| `--bundle-sha256 SUM` | The SHA-256 to check `--bundle` against. Also `PYO_SANDBOX_BUNDLE_SHA256`. |
-| `--gvisor-bundle X` | gVisor's files from a file or URL instead of the release, for a server without KVM. Also `PYO_SANDBOX_GVISOR_BUNDLE`. They're checked against the signed `release.json` of `--version`. |
-| `--dev` | Skip the check, for files you built yourself. Also `PYO_SANDBOX_DEV=1`. |
-| `--no-tailscale` | Join Pyo with the code alone, in place of `--tailscale-key`. Nothing of Tailscale is installed or changed. Pyo adds it to the command when there's no Tailscale. It can't go with `--tailscale-key`. See [Without Tailscale](#without-tailscale). |
 | `--edge-domain D` | Serve sandbox ports at `<port>-<sandbox>.D` on ports 80 and 443. Also `PYO_SANDBOX_EDGE_DOMAIN`. See [Edge domain](#edge-domain). |
 | `--edge-cert FILE` | The certificate for `*.D`, as PEM with the full chain. Default `/etc/pyo-sandbox/edge/cert.pem`. |
 | `--edge-key FILE` | Its private key. Default `/etc/pyo-sandbox/edge/key.pem`. |
+| `--bundle FILE` | Sandbox files from a file or URL instead of the release. Also `PYO_SANDBOX_BUNDLE`. They're checked against `--bundle-sha256`, or else against the signed `release.json`. |
+| `--bundle-sha256 SUM` | The SHA-256 to check `--bundle` against. Also `PYO_SANDBOX_BUNDLE_SHA256`. |
+| `--gvisor-bundle X` | gVisor's files from a file or URL instead of the release, for a server without KVM. Also `PYO_SANDBOX_GVISOR_BUNDLE`. They're checked against the signed `release.json`. |
+| `--dev` | Skip the check, for files you built yourself. Also `PYO_SANDBOX_DEV=1`. |
 
-To update the daemon, run the command again with a newer `--version`. A server that has joined needs no code then, and running sandboxes keep running. It keeps the way it joined, with or without Tailscale. A gVisor server gets the release's gVisor too.
+`server.sh` takes two more, which Pyo adds when they're needed:
+
+| Option | What it does |
+| --- | --- |
+| `--version X` | The Pyo release whose `pyo-server` and sandbox files to install, like `0.53.0`. The copies of `server.sh` on pyo.dev and in Pyo know their release without it. |
+| `--dev-commit C` | For a development build of Pyo: the `pyo-server` and files CI published for commit `C` on `dev`, instead of a release's. Their `release.json` must be signed by Pyo's development workflow on `dev` and name that commit, and the files must match the SHA-256 it lists. A development build's command uses it in place of `--version`. |
+
+### Update the daemon
+
+Run this on the server as root:
+
+```bash
+sudo pyo-server update
+```
+
+It brings `pyo-server` to the release your Pyo runs, then updates the daemon. Running sandboxes keep running. The server keeps the way it joined, with or without Tailscale. A gVisor server gets the release's gVisor too. See [Update](/docs/pyo-server#update).
+
+A server set up before 0.53.0 has no `pyo-server` yet. Run `server.sh` of your Pyo's release with `sandbox` and no token, which installs `pyo-server` and updates the daemon:
+
+```bash
+curl -fsSL https://pyo.dev/v/0.53.0/server.sh | bash -s -- sandbox
+```
+
+### Take it off a machine
 
 To take Pyo off the server, remove it on the **Clusters** page or with `pyo sandbox servers rm`. Pyo stops taking the server's key at once. Its sandboxes keep running there until their lifetime ends, or until you run this on it:
 
 ```bash
-curl -fsSL https://your-pyo/install/sandbox.sh | bash -s -- --uninstall
+sudo pyo-server uninstall
 ```
 
-Its sandboxes end. Tailscale stays.
+It stops the daemon and ends its sandboxes. It removes the daemon's files in `/usr/local/lib/pyo-sandbox`, `/etc/pyo-sandbox` and `/var/lib/pyo-sandbox`, its units, its firewall rules and `/var/lib/pyo-server`. Tailscale stays, and so does the system user `pyo-sandbox`.
+
+A server set up before 0.53.0 takes the script's command:
+
+```bash
+curl -fsSL https://your-pyo/install/sandbox.sh | bash -s -- --uninstall
+```
 
 ### How Pyo and the server talk
 
@@ -280,7 +300,7 @@ A sandbox server that joined before Pyo 0.52.0 needs an update. Pyo no longer re
 
 Choose **Update** on the server or on one of its sandboxes. Pyo shows a command for the same server. Run it on the server as root. The server joins over HTTPS and takes commands again, and its sandboxes keep running. The command joins it on your tailnet when there's Tailscale, [without it](#without-tailscale) otherwise. `pyo sandbox servers ls` shows **needs update** for such a server.
 
-A command with `--pyo` no longer works. Running it, or updating such a server with `--version` alone, says to press **Update** in Pyo.
+A command with `--pyo` no longer works. Running it, or updating such a server with `pyo-server sandbox` and no token, says to press **Update** in Pyo.
 
 ## Edge domain
 
@@ -400,7 +420,7 @@ Sandboxes get addresses from `198.18.0.0/16`, a range nothing routes. If that ov
 
 ### Docker and ufw on the server
 
-Docker and ufw set the server's forwarding policy to drop. When it is, the daemon adds two rules of its own, to `DOCKER-USER` when Docker made it, or else to `FORWARD`, so sandbox traffic gets out and its replies come back. It never changes the policy itself. With ufw active, `sandbox.sh` also opens the daemon's port on `tailscale0`, and ports 80 and 443 for the edge. Without Tailscale it opens only 80 and 443. Any other firewall in front of the server needs 80 and 443 open too.
+Docker and ufw set the server's forwarding policy to drop. When it is, the daemon adds two rules of its own, to `DOCKER-USER` when Docker made it, or else to `FORWARD`, so sandbox traffic gets out and its replies come back. It never changes the policy itself. With ufw active, the setup command also opens the daemon's port on `tailscale0`, and ports 80 and 443 for the edge. Without Tailscale it opens only 80 and 443. Any other firewall in front of the server needs 80 and 443 open too.
 
 ## Limits
 
