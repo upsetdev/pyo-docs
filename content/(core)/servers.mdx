@@ -5,7 +5,15 @@ description: Add machines to a cluster and look after them.
 
 ## Add a server
 
-Open a cluster and add a server. Pyo gives you a command to run on the new machine, which joins it to the cluster over [Tailscale](/docs/tailscale). Adding a server needs Tailscale set up in Pyo. The command carries a single-use key, valid for an hour. The server gets the same [memory reserve for k3s](/docs/system-reference#k3s) as the cluster's first server.
+Open a cluster and add a server. Pyo gives you a command to run on the new machine, which joins it to the cluster over [Tailscale](/docs/tailscale). Adding a server needs Tailscale set up in Pyo. The server gets the same [memory reserve for k3s](/docs/system-reference#k3s) as the cluster's first server.
+
+```bash
+curl -fsSL https://pyo.dev/v/0.53.0/server.sh | bash -s -- join pyoj1_eyJzZXJ2ZXIi...
+```
+
+It runs [`pyo-server`](/docs/pyo-server) with a token that carries the cluster's address, its join token, its k3s version, the server's name, a single-use Tailscale key and the cluster's login to Pyo's registry. The command works for an hour. `pyo-server token show` prints the token with the secrets hidden.
+
+If the cluster's first server isn't on the tailnet yet, Pyo shows a second command to run there first, with `tailnet` and a token. It puts the server on your tailnet and moves k3s onto it, with one restart. If k3s doesn't come back, it puts k3s back as it was and exits with code 3.
 
 Or let Pyo make the server for you at [Hetzner](/docs/hetzner).
 
@@ -13,23 +21,13 @@ Or let Pyo make the server for you at [Hetzner](/docs/hetzner).
 
 From 0.52.1, a server pulls Pyo's images from Docker Hub when ghcr.io is down (see [Where images come from](/docs/install#where-images-come-from)). The join command sets that up on new servers. **Refresh this cluster** sets it up on the cluster's first server only. A server that joined before 0.52.1 still pulls from ghcr.io only.
 
-To give it the fallback, run this as root on each such server. It adds Pyo's `ghcr.io` entry to `/etc/rancher/k3s/registries.yaml`, the same entry the join command writes, unless the file has a `ghcr.io` entry already. Then k3s-agent restarts once. Containers keep running.
+To give it the fallback, run `pyo-server join` without a token on each such server. A server that has no `pyo-server` yet gets it with the same line:
 
-```sh
-F=/etc/rancher/k3s/registries.yaml
-if grep -qs '"ghcr.io"' "$F"; then echo "ghcr.io is there already"; else
-  grep -qs '^mirrors:' "$F" || echo 'mirrors:' >> "$F"
-  sed -i '/^mirrors:/a\
-  "ghcr.io":\
-    endpoint:\
-      - "https://ghcr.io:443"\
-      - "https://registry-1.docker.io"\
-    rewrite:\
-      "^(upsetdev/pyo(?:-[a-z0-9._-]+)?)$|^(.+)$": "${1}${2}${2}"' "$F"
-  chmod 600 "$F"
-  systemctl restart k3s-agent
-fi
+```bash
+curl -fsSL https://pyo.dev/v/0.53.0/server.sh | bash -s -- join
 ```
+
+It adds Pyo's `ghcr.io` entry to `/etc/rancher/k3s/registries.yaml`, the same entry the join command writes, unless the file has a `ghcr.io` entry already. It also brings Pyo's [memory settings for k3s](/docs/system-reference#k3s) and AppArmor profile up to date. When something changed, k3s-agent restarts once. Containers keep running. It ends with `This server is up to date. Its containers kept running.`
 
 The rewrite keeps every other ghcr.io image off Docker Hub. Only `upsetdev/pyo` and `upsetdev/pyo-*` can come from there. Removing the server and adding it again also works, but its workloads move.
 

@@ -22,10 +22,10 @@ Pick a server that meets the [requirements](/docs/cloud/server-requirements): Li
 In **Clusters**, choose **Add cluster**, name it, and copy the command. Run it on the server:
 
 ```bash
-curl -fsSL https://cloud.pyo.dev/install/connect.sh | bash -s -- --token <token> ...
+curl -fsSL https://pyo.dev/v/0.53.0/server.sh | bash -s -- connect pyoc1_eyJhcGkiOi... --auto-update
 ```
 
-The dashboard fills in the values. The command works once, for an hour. If it expires, get a new one from the cluster's page. It asks for `sudo` if it needs root.
+The dashboard fills in the release and the token. It runs [`pyo-server`](/docs/pyo-server), after checking it against the SHA-256 that the release's `server.sh` on pyo.dev carries. `--auto-update` follows the **Keep this cluster up to date automatically** checkbox. See [Agent updates](/docs/cloud/agent-updates). The command works once, for an hour. If it expires, get a new one from the cluster's page. It asks for `sudo` if it needs root.
 
 The command installs k3s, the Pyo agent, [Pyo Gateway](/docs/gateway) and a [builder](/docs/builders) with its own registry. The cluster shows as connected once the agent reports in. The command works once, for an hour. If it expires, the cluster offers a new one.
 
