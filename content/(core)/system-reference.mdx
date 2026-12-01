@@ -54,6 +54,7 @@ Pyo sets these when it's installed, so you'll rarely need to touch them.
 | `PYO_AGENT_API_URL` | `http://pyo.pyo-system.svc:8000` | The address agents connect to. |
 | `PYO_LOCAL_URL` | `http://127.0.0.1:8000` | How the install command for **This machine** reaches Pyo, and where it downloads its script. |
 | `PYO_SCRIPTS_URL` | Pyo's own address | Where the commands for connecting other servers download their scripts. When not set, they download from Pyo itself, at the address the command gives the server, like your tailnet or public URL. Without one, they use this release's scripts on pyo.dev, at `https://pyo.dev/v/<version>`. **This machine** always downloads from Pyo on it. |
+| `PYO_SETUP_SCRIPTS` | Not set | Set `1` to show the setup scripts' commands (`connect.sh`, `join.sh`, `sandbox.sh`) in place of [`pyo-server`](/docs/pyo-server)'s, also on the servers Pyo makes at Hetzner. Set it on the `pyo` deployment. |
 | `PYO_AGENT_SELF_UPDATE` | `true` | Lets agents update their own limits when Pyo is updated, on clusters connected while it's on. Set `false` to update them yourself. The cluster's page then shows **Update needed** with the command to run on its server. See [Securing Pyo](/docs/securing-pyo#what-to-keep-in-mind). |
 | `PYO_REGISTRY_PULL` | `127.0.0.1:5005` | The registry address servers pull images from. |
 | `PYO_REGISTRY` | `pyo-registry.pyo-system.svc.cluster.local:5000` | The registry itself, which only Pyo reaches. |
@@ -229,9 +230,32 @@ On a server that already runs k3s, running the connect command again on the clus
 curl -fsSL http://127.0.0.1:8000/install/connect.sh | bash
 ```
 
-That's on the machine Pyo runs on. On another cluster's first server, the dashboard puts Pyo's address for servers in place of `http://127.0.0.1:8000`. It reads the agent's token from the agent already there. When the memory reserve or limit changes, k3s restarts briefly to use it. Your services keep running while it does.
+That's on the machine Pyo runs on. On another cluster's first server, the command runs [`pyo-server`](/docs/pyo-server) instead: `curl -fsSL https://your-pyo/install/server.sh | bash -s -- connect`, with your Pyo's address. It reads the agent's token from the agent already there. On a server that joined a cluster, `pyo-server join` without a token does the same. When the memory reserve or limit changes, k3s restarts briefly to use it. Your services keep running while it does.
 
 The same commands keep Pyo's entries in `/etc/rancher/k3s/registries.yaml`: the registry Pyo builds into, its login, and the `ghcr.io` entry that pulls Pyo's own images from Docker Hub when ghcr.io is down (see [Where images come from](/docs/install#where-images-come-from)). Your own entries stay. A file in a layout Pyo can't read is left as it is, and the command prints what to add. When the file changes, k3s restarts once, together with any memory restart.
+
+## pyo-server
+
+What [`pyo-server`](/docs/pyo-server) keeps on the servers it sets up:
+
+| Path | What it is |
+| --- | --- |
+| `/usr/local/bin/pyo-server` | The program. `pyo-server.previous` next to it is the one before the last `pyo-server update`. |
+| `/var/log/pyo-server.log` | The log of every run that changed the machine. Only root can read it. |
+| `/var/lib/pyo-server/state.json` | What this machine is, its release, Pyo's address and the last run. No secrets. |
+| `/run/pyo-connect.lock` | Held while a setup changes the machine, so two never run at once. |
+| `/run/pyo-server/tailscale-key` | The Tailscale key while the machine joins your tailnet. Root only, deleted right after. |
+
+A sandbox server also has the daemon's files:
+
+| Path | What it is |
+| --- | --- |
+| `/usr/local/bin/pyo-sandbox`, `/usr/local/lib/pyo-sandbox` | The daemon, Firecracker, the guest kernel, and gVisor on a server without KVM. |
+| `/etc/pyo-sandbox` | Its settings, its edge certificate and its tailnet certificate. |
+| `/var/lib/pyo-sandbox` | Its sandboxes' data. |
+| `pyo-sandbox.service`, `pyo-sandbox-cert.timer` | The daemon, and the renewal of its tailnet certificate. In `/etc/systemd/system`. |
+
+A server Pyo makes at [Hetzner](/docs/hetzner) also logs its first boot to `/var/log/pyo-join.log`.
 
 ## Memory tiers
 
