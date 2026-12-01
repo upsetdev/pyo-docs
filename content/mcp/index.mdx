@@ -11,6 +11,8 @@ Assistants sign in with OAuth, so there's no key to paste. You approve them in y
 
 Your server's address is your Pyo's URL with `/api/mcp` on the end. Open **MCP** in the dashboard and choose your client under **Connect an assistant**. It shows the address, ready to copy.
 
+For Cursor and VS Code, choose **Add to Cursor** or **Add to VS Code** there. The button opens the editor with your Pyo's address filled in. The editor asks to install the server. Then approve the sign-in in your browser.
+
 For Claude Code:
 
 ```bash
@@ -33,6 +35,29 @@ For other <Term tip="The app you use the assistant in, like Claude Desktop or Cu
 Some clients name these settings differently. Check your client's docs for where an HTTP MCP server goes.
 
 The first time the assistant uses Pyo, your browser opens a **Connect an assistant** page. Sign in if you need to, choose its **Access**, and choose **Allow**. Then ask things like "Why did my last deploy fail?"
+
+### Claude Code plugin
+
+The Pyo plugin for Claude Code adds the MCP server and a `pyo` skill. Install it in Claude Code:
+
+```text
+/plugin marketplace add upsetdev/pyo
+/plugin install pyo@pyo
+```
+
+On Claude Code 2.1.275 or later, `/plugin install pyo --marketplace upsetdev/pyo` does both in one step.
+
+The plugin connects to Pyo Cloud. For your own Pyo, set `PYO_URL` before you start Claude Code:
+
+```bash
+export PYO_URL=https://pyo.example.com
+```
+
+It's the same variable the `pyo` CLI reads. For Pyo Cloud, `PYO_URL` must be unset. An empty `PYO_URL` doesn't count as unset.
+
+Then run `/mcp` in Claude Code, choose `pyo` and sign in.
+
+The `pyo` skill is used when the project has a `pyo.jsonc` file, or when you ask Claude to deploy, check or fix a Pyo service. It tells Claude to deploy with `pyo deploy` or `deploy_service`, to read `get_deployment` and `get_service_logs` when a deployment fails, and to find other operations with `search_api`.
 
 ## Choose what it can do
 
