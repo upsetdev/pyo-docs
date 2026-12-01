@@ -36,6 +36,8 @@ Some clients name these settings differently. Check your client's docs for where
 
 The first time the assistant uses Pyo, your browser opens a **Connect an assistant** page. Sign in if you need to, choose its **Access**, and choose **Allow**. Then ask things like "Why did my last deploy fail?"
 
+The page shows the app's name and the address it sends you back to. The name is whatever the app calls itself, so check the address. When the app's details come from its own website, the page also shows that site's host under **App details from**.
+
 ### Claude Code plugin
 
 The Pyo plugin for Claude Code adds the MCP server and a `pyo` skill. Install it in Claude Code:
@@ -109,7 +111,8 @@ Under **Activity**, you see your last 100 <Term tip="One action an assistant too
 Most clients handle this for you. If you're building one, Pyo follows the MCP authorization spec:
 
 - **Discovery:** a request without a token gets a `401` pointing to `/.well-known/oauth-protected-resource/api/mcp`, with `?tools=all` on the end for the full list's address. A token works at both addresses. The authorization server's details are at `/.well-known/oauth-authorization-server`.
-- **Registration:** clients register themselves, with no client secret.
+- **Registration:** clients register themselves, with no client secret. A client can instead use the `https://` address of its client ID metadata document as its `client_id`. The authorization server's details say `client_id_metadata_document_supported`.
+- **Client ID metadata documents:** Pyo fetches the document only from the internet, never from a private network, and doesn't follow redirects. It waits 10 seconds at most, reads 5 KB at most and keeps the document for 5 minutes. The document's `client_id` must be its own address, and it must list the redirect URI the client asks for. Once you approve, the client shows under **Connected assistants** with the document's host after its name.
 - **Authorization:** the authorization code flow with <Term tip="A check that proves the app finishing sign-in is the same one that started it. Pyo requires the S256 method.">PKCE</Term>, approved by you in the dashboard.
 - **Tokens:** an access token lasts 1 hour. A refresh token lasts 30 days and is replaced each time it's used.
 
