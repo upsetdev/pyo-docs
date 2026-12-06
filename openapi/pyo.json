@@ -7,7 +7,7 @@
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
     },
-    "version": "0.53.0"
+    "version": "0.54.0"
   },
   "servers": [
     {
@@ -2672,7 +2672,7 @@
           "Databases"
         ],
         "summary": "Start an upload",
-        "description": "The first step of uploading a dump to import: say what it is and get\nwhere to send it. Then `PUT` the file to `uploadUrl` as it is, before\n`expiresAt`, with exactly the `headers` given and nothing else. Send no\ncookies or API key, since the URL may be on another host. Or send it in\nparts of `partSize` bytes with `uploadDatabaseDumpPart`, then\n`completeDatabaseDumpUpload`, so no request is bigger than a proxy in\nfront takes. Then call `startDatabaseImport` with `uploadId`. Postgres takes `.sql`, `.sql.gz`\nor a custom-format `.dump` (pg_dump -Fc). MySQL takes `.sql` or\n`.sql.gz` (mysqldump). The dump stays in the team's storage in Pyo until\nits import succeeds, or for `PYO_DATABASE_IMPORT_RETENTION_HOURS` (24 by\ndefault) when unused. At most `PYO_DATABASE_IMPORT_MAX_BYTES` (10 GiB by\ndefault). Owners and admins.\n\nAPI key access: **full**.",
+        "description": "The first step of uploading a dump to import: say what it is and get\nwhere to send it. Then `PUT` the file to `uploadUrl` as it is, before\n`expiresAt`, with exactly the `headers` given and nothing else. Send no\ncookies or API key, since the URL may be on another host. Or send it in\nparts of `partSize` bytes with `uploadDatabaseDumpPart`, then\n`completeDatabaseDumpUpload`, so no request is bigger than a proxy in\nfront takes. Then call `startDatabaseImport` with `uploadId`. Postgres takes `.sql`, `.sql.gz`\nor a custom-format `.dump` (pg_dump -Fc). MySQL takes `.sql` or\n`.sql.gz` (mysqldump). With `clusterId` (the database's cluster) the\ndump goes to that cluster's Pyo Storage, which Pyo installs there first\nif it isn't yet: a 503 says it's starting, try again in a minute.\nWithout it, to the team's storage in Pyo, where Pyo has its own. The\ndump stays until its import succeeds, or for\n`PYO_DATABASE_IMPORT_RETENTION_HOURS` (24 by default) when unused. At\nmost `PYO_DATABASE_IMPORT_MAX_BYTES` (10 GiB by default), and no more\nthan the cluster's free disk allows. Owners and admins.\n\nAPI key access: **full**.",
         "operationId": "createDatabaseDumpUpload",
         "requestBody": {
           "content": {
@@ -2725,8 +2725,28 @@
               }
             }
           },
+          "404": {
+            "description": "No such cluster in the team.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The cluster's agent is too old for Pyo Storage, or its install needs the connect command again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "413": {
-            "description": "Bigger than this installation takes.",
+            "description": "Bigger than this installation takes, or than the cluster's free disk allows.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2746,7 +2766,7 @@
             }
           },
           "503": {
-            "description": "This installation has no storage for uploads.",
+            "description": "Pyo Storage is starting on the cluster (try again in a minute), or, without `clusterId`, this installation has no storage for uploads.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8350,7 +8370,7 @@
           },
           "service": {
             "type": "object",
-            "description": "The service, as in the snapshot's services: id (`svc_…`), projectId, clusterId, name, source, ports, env and the rest.\nA template's service records where it came from in `source`: `templateVersion`, `appVersion`, `images` (each Compose service's image, `repository:tag@digest`, by name) and `fields` (the deploy form's values, with a secret one only as `{\"secret\": true, \"set\": …, \"env\": …}`). Saves keep them. Responses add `customized` when its image is no longer the template's.\nIts ports: `name`, `containerPort`, `protocol` (\"HTTP\", \"TCP\" or \"UDP\"), `exposure` (\"internal\", \"http\" for a website, \"nodeport\", or \"loadbalancer\" for a public TCP or UDP port) and `publicPort`.\nA public TCP or UDP port goes through the gateway unless `proxy` is false. Then, for TCP only, it can have `ipFilter` (`{\"mode\": \"allow\" or \"deny\", \"cidrs\": [...]}`), `connectionLimit` (open connections on the port, from everyone together), `sendProxyProtocol` (\"V1\" or \"V2\", to the service) and `acceptProxyProtocol` (read the visitor's address from a header sent by a load balancer in front, while connections without one still work). Ports 22, 53, 80, 443 and a few others can't be public. Each public port belongs to one service on its cluster.\nIts `healthCheck`, which says when a replica is ready: `type` (\"http\" for a request to `path` on `port` answered with 2xx or 3xx, \"tcp\" for `port` accepting connections, \"exec\" to run `command`, or \"none\" so deploys don't wait for it), `initialDelaySeconds` and `periodSeconds`. With `auto` (\"default\" or \"static\") Pyo picks it from what each build finds: a static site or single-page app gets an HTTP check of `/`. A check without `auto` is kept as it is.\nA Git `source` has `buildArgs` (`[{\"key\": …, \"value\": …}]`), used by its next build: Dockerfile build arguments, or Railpack settings such as `RAILPACK_BUILD_CMD`. They can end up in the image, so no secrets.\nIts `serveAs`, for a build Pyo detects as a static site: \"static\" (the default) serves the build's output as static files from the cluster's shared static server, \"service\" runs it as a service of its own. Takes effect with the next deploy.\nIts `domains`: `id`, `hostname`, `portName` (the HTTP port it routes to), `tlsMode`, `redirectHttps`, and its rules in Pyo Gateway. `redirects` (at most 15): `[{\"path\": \"/old\", \"toHost\": …, \"toPath\": \"/new\", \"status\": 301 or 302, \"keepPath\": true}]`, each sending requests under `path` to another hostname or path, query kept. A domain without a `portName` only redirects, with a redirect of \"/\" (like www.example.com to example.com). `headers`: `{\"response\": {\"set\": [{\"name\": …, \"value\": …}], \"remove\": [names]}, \"request\": {…}}`, at most 16 per list. Hop-by-hop headers, `Host`, `X-Forwarded-*`, `X-Real-Ip`, `X-Envoy-*`, `Cf-*` and `X-Pyo-*` can't be changed. `path` (like \"/api\") routes only that path of the hostname, and `stripPrefix` sends it to the service without the prefix: services of one team on one cluster can share a hostname by path, and the longest path wins. The first entry for a hostname holds it (its DNS record, certificate, tunnel, redirects and HTTPS settings). The others show `\"primary\": false` and follow it. Rules go live in place.\nIts `placement`, where it runs: `{\"servers\": [...], \"tags\": [...]}` runs it only on the servers named and on every server with one of the tags, tagged now or later. Absent or null: any server of its cluster. A service with a volume keeps its volume's server, and one with a GPU needs a GPU server. A change goes live without a deploy. The older `serverTags` is read as its tags."
+            "description": "The service, as in the snapshot's services: id (`svc_…`), projectId, clusterId, name, source, ports, env and the rest.\nA template's service records where it came from in `source`: `templateVersion`, `appVersion`, `images` (each Compose service's image, `repository:tag@digest`, by name) and `fields` (the deploy form's values, with a secret one only as `{\"secret\": true, \"set\": …, \"env\": …}`). Saves keep them. Responses add `customized` when its image is no longer the template's.\nIts ports: `name`, `containerPort`, `protocol` (\"HTTP\", \"TCP\" or \"UDP\"), `exposure` (\"internal\", \"http\" for a website, \"nodeport\", or \"loadbalancer\" for a public TCP or UDP port) and `publicPort`.\nA public TCP or UDP port goes through the gateway unless `proxy` is false. Then, for TCP only, it can have `ipFilter` (`{\"mode\": \"allow\" or \"deny\", \"cidrs\": [...]}`), `connectionLimit` (open connections on the port, from everyone together), `sendProxyProtocol` (\"V1\" or \"V2\", to the service) and `acceptProxyProtocol` (read the visitor's address from a header sent by a load balancer in front, while connections without one still work). Ports 22, 53, 80, 443 and a few others can't be public. Each public port belongs to one service on its cluster.\nIts `healthCheck`, which says when a replica is ready: `type` (\"http\" for a request to `path` on `port` answered with 2xx or 3xx, \"tcp\" for `port` accepting connections, \"exec\" to run `command`, or \"none\" so deploys don't wait for it), `initialDelaySeconds` (the start period: the check runs from the start, failures in this time don't count, and the replica is ready at the first pass) and `periodSeconds`. With `auto` (\"default\" or \"static\") Pyo picks it from what each build finds: a static site or single-page app gets an HTTP check of `/`. A check without `auto` is kept as it is.\nA Git `source` has `buildArgs` (`[{\"key\": …, \"value\": …}]`), used by its next build: Dockerfile build arguments, or Railpack settings such as `RAILPACK_BUILD_CMD`. They can end up in the image, so no secrets.\nIts `serveAs`, for a build Pyo detects as a static site: \"static\" (the default) serves the build's output as static files from the cluster's shared static server, \"service\" runs it as a service of its own. Takes effect with the next deploy.\nIts `domains`: `id`, `hostname`, `portName` (the HTTP port it routes to), `tlsMode`, `redirectHttps`, and its rules in Pyo Gateway. `redirects` (at most 15): `[{\"path\": \"/old\", \"toHost\": …, \"toPath\": \"/new\", \"status\": 301 or 302, \"keepPath\": true}]`, each sending requests under `path` to another hostname or path, query kept. A domain without a `portName` only redirects, with a redirect of \"/\" (like www.example.com to example.com). `headers`: `{\"response\": {\"set\": [{\"name\": …, \"value\": …}], \"remove\": [names]}, \"request\": {…}}`, at most 16 per list. Hop-by-hop headers, `Host`, `X-Forwarded-*`, `X-Real-Ip`, `X-Envoy-*`, `Cf-*` and `X-Pyo-*` can't be changed. `path` (like \"/api\") routes only that path of the hostname, and `stripPrefix` sends it to the service without the prefix: services of one team on one cluster can share a hostname by path, and the longest path wins. The first entry for a hostname holds it (its DNS record, certificate, tunnel, redirects and HTTPS settings). The others show `\"primary\": false` and follow it. Rules go live in place.\nIts `placement`, where it runs: `{\"servers\": [...], \"tags\": [...]}` runs it only on the servers named and on every server with one of the tags, tagged now or later. Absent or null: any server of its cluster. A service with a volume keeps its volume's server, and one with a GPU needs a GPU server. A change goes live without a deploy. The older `serverTags` is read as its tags."
           },
           "deploymentId": {
             "type": "string",
@@ -10014,6 +10034,13 @@
               "null"
             ],
             "description": "Its media type, if any. It comes back in `headers`."
+          },
+          "clusterId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The cluster of the database it's for: the file goes to that\ncluster's Pyo Storage. Needed where Pyo has no storage of its own."
           }
         }
       },
@@ -10054,6 +10081,12 @@
           },
           {
             "$ref": "#/components/schemas/SetDatabaseExtensionsOp"
+          },
+          {
+            "$ref": "#/components/schemas/RetryDatabaseSetupOp"
+          },
+          {
+            "$ref": "#/components/schemas/RestartDatabaseOp"
           },
           {
             "$ref": "#/components/schemas/UpdateDatabaseOp"
@@ -10459,9 +10492,11 @@
             "resendInvite": "#/components/schemas/ResendInviteOp",
             "resetMemberSignIn": "#/components/schemas/ResetMemberSignInOp",
             "resizeVolume": "#/components/schemas/ResizeVolumeOp",
+            "restartDatabase": "#/components/schemas/RestartDatabaseOp",
             "restartService": "#/components/schemas/RestartServiceOp",
             "restoreDatabase": "#/components/schemas/RestoreDatabaseOp",
             "restoreVolume": "#/components/schemas/RestoreVolumeOp",
+            "retryDatabaseSetup": "#/components/schemas/RetryDatabaseSetupOp",
             "revealBackupPassword": "#/components/schemas/RevealBackupPasswordOp",
             "revealDatabasePassword": "#/components/schemas/RevealDatabasePasswordOp",
             "revealDeployHook": "#/components/schemas/RevealDeployHookOp",
@@ -11888,6 +11923,40 @@
           "Volumes"
         ]
       },
+      "RestartDatabaseOp": {
+        "type": "object",
+        "title": "Restart database",
+        "description": "Restart a database while it runs. With replicas they restart first, then the primary hands over. A single Postgres instance behind its pooler pauses the pooler meanwhile, so queries through it wait a few seconds instead of failing. `effect` says what happens to connections. Owners and admins.\n\nAPI key access: **full**.",
+        "required": [
+          "op",
+          "id"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "restartDatabase"
+            ]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "id": "mdb_8kq2x7ad",
+          "op": "restartDatabase"
+        },
+        "examples": [
+          {
+            "id": "mdb_8kq2x7ad",
+            "op": "restartDatabase"
+          }
+        ],
+        "x-pyo-access": "full",
+        "x-tags": [
+          "Databases"
+        ]
+      },
       "RestartServiceOp": {
         "type": "object",
         "title": "Restart service",
@@ -12016,6 +12085,40 @@
         "x-pyo-access": "full",
         "x-tags": [
           "Volumes"
+        ]
+      },
+      "RetryDatabaseSetupOp": {
+        "type": "object",
+        "title": "Retry database setup",
+        "description": "Start a Postgres database's failed setup over. Only while its status has `reason` \"SetupFailed\": setup failed before it held any data. It's made again with the same name, login and settings. Developers and up.\n\nAPI key access: **full**.",
+        "required": [
+          "op",
+          "id"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "retryDatabaseSetup"
+            ]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "id": "mdb_8kq2x7ad",
+          "op": "retryDatabaseSetup"
+        },
+        "examples": [
+          {
+            "id": "mdb_8kq2x7ad",
+            "op": "retryDatabaseSetup"
+          }
+        ],
+        "x-pyo-access": "full",
+        "x-tags": [
+          "Databases"
         ]
       },
       "RevealBackupPasswordOp": {
@@ -12639,7 +12742,7 @@
           },
           "service": {
             "type": "object",
-            "description": "The whole service, as in the snapshot.\nIts ports: `name`, `containerPort`, `protocol` (\"HTTP\", \"TCP\" or \"UDP\"), `exposure` (\"internal\", \"http\" for a website, \"nodeport\", or \"loadbalancer\" for a public TCP or UDP port) and `publicPort`.\nA public TCP or UDP port goes through the gateway unless `proxy` is false. Then, for TCP only, it can have `ipFilter` (`{\"mode\": \"allow\" or \"deny\", \"cidrs\": [...]}`), `connectionLimit` (open connections on the port, from everyone together), `sendProxyProtocol` (\"V1\" or \"V2\", to the service) and `acceptProxyProtocol` (read the visitor's address from a header sent by a load balancer in front, while connections without one still work). Ports 22, 53, 80, 443 and a few others can't be public. Each public port belongs to one service on its cluster.\nIts `healthCheck`, which says when a replica is ready: `type` (\"http\" for a request to `path` on `port` answered with 2xx or 3xx, \"tcp\" for `port` accepting connections, \"exec\" to run `command`, or \"none\" so deploys don't wait for it), `initialDelaySeconds` and `periodSeconds`. With `auto` (\"default\" or \"static\") Pyo picks it from what each build finds: a static site or single-page app gets an HTTP check of `/`. A check without `auto` is kept as it is.\nA Git `source` has `buildArgs` (`[{\"key\": …, \"value\": …}]`), used by its next build: Dockerfile build arguments, or Railpack settings such as `RAILPACK_BUILD_CMD`. They can end up in the image, so no secrets.\nIts `serveAs`, for a build Pyo detects as a static site: \"static\" (the default) serves the build's output as static files from the cluster's shared static server, \"service\" runs it as a service of its own. Takes effect with the next deploy.\nIts `domains`: `id`, `hostname`, `portName` (the HTTP port it routes to), `tlsMode`, `redirectHttps`, and its rules in Pyo Gateway. `redirects` (at most 15): `[{\"path\": \"/old\", \"toHost\": …, \"toPath\": \"/new\", \"status\": 301 or 302, \"keepPath\": true}]`, each sending requests under `path` to another hostname or path, query kept. A domain without a `portName` only redirects, with a redirect of \"/\" (like www.example.com to example.com). `headers`: `{\"response\": {\"set\": [{\"name\": …, \"value\": …}], \"remove\": [names]}, \"request\": {…}}`, at most 16 per list. Hop-by-hop headers, `Host`, `X-Forwarded-*`, `X-Real-Ip`, `X-Envoy-*`, `Cf-*` and `X-Pyo-*` can't be changed. `path` (like \"/api\") routes only that path of the hostname, and `stripPrefix` sends it to the service without the prefix: services of one team on one cluster can share a hostname by path, and the longest path wins. The first entry for a hostname holds it (its DNS record, certificate, tunnel, redirects and HTTPS settings). The others show `\"primary\": false` and follow it. Rules go live in place.\nIts `placement`, where it runs: `{\"servers\": [...], \"tags\": [...]}` runs it only on the servers named and on every server with one of the tags, tagged now or later. Absent or null: any server of its cluster. A service with a volume keeps its volume's server, and one with a GPU needs a GPU server. A change goes live without a deploy. The older `serverTags` is read as its tags."
+            "description": "The whole service, as in the snapshot.\nIts ports: `name`, `containerPort`, `protocol` (\"HTTP\", \"TCP\" or \"UDP\"), `exposure` (\"internal\", \"http\" for a website, \"nodeport\", or \"loadbalancer\" for a public TCP or UDP port) and `publicPort`.\nA public TCP or UDP port goes through the gateway unless `proxy` is false. Then, for TCP only, it can have `ipFilter` (`{\"mode\": \"allow\" or \"deny\", \"cidrs\": [...]}`), `connectionLimit` (open connections on the port, from everyone together), `sendProxyProtocol` (\"V1\" or \"V2\", to the service) and `acceptProxyProtocol` (read the visitor's address from a header sent by a load balancer in front, while connections without one still work). Ports 22, 53, 80, 443 and a few others can't be public. Each public port belongs to one service on its cluster.\nIts `healthCheck`, which says when a replica is ready: `type` (\"http\" for a request to `path` on `port` answered with 2xx or 3xx, \"tcp\" for `port` accepting connections, \"exec\" to run `command`, or \"none\" so deploys don't wait for it), `initialDelaySeconds` (the start period: the check runs from the start, failures in this time don't count, and the replica is ready at the first pass) and `periodSeconds`. With `auto` (\"default\" or \"static\") Pyo picks it from what each build finds: a static site or single-page app gets an HTTP check of `/`. A check without `auto` is kept as it is.\nA Git `source` has `buildArgs` (`[{\"key\": …, \"value\": …}]`), used by its next build: Dockerfile build arguments, or Railpack settings such as `RAILPACK_BUILD_CMD`. They can end up in the image, so no secrets.\nIts `serveAs`, for a build Pyo detects as a static site: \"static\" (the default) serves the build's output as static files from the cluster's shared static server, \"service\" runs it as a service of its own. Takes effect with the next deploy.\nIts `domains`: `id`, `hostname`, `portName` (the HTTP port it routes to), `tlsMode`, `redirectHttps`, and its rules in Pyo Gateway. `redirects` (at most 15): `[{\"path\": \"/old\", \"toHost\": …, \"toPath\": \"/new\", \"status\": 301 or 302, \"keepPath\": true}]`, each sending requests under `path` to another hostname or path, query kept. A domain without a `portName` only redirects, with a redirect of \"/\" (like www.example.com to example.com). `headers`: `{\"response\": {\"set\": [{\"name\": …, \"value\": …}], \"remove\": [names]}, \"request\": {…}}`, at most 16 per list. Hop-by-hop headers, `Host`, `X-Forwarded-*`, `X-Real-Ip`, `X-Envoy-*`, `Cf-*` and `X-Pyo-*` can't be changed. `path` (like \"/api\") routes only that path of the hostname, and `stripPrefix` sends it to the service without the prefix: services of one team on one cluster can share a hostname by path, and the longest path wins. The first entry for a hostname holds it (its DNS record, certificate, tunnel, redirects and HTTPS settings). The others show `\"primary\": false` and follow it. Rules go live in place.\nIts `placement`, where it runs: `{\"servers\": [...], \"tags\": [...]}` runs it only on the servers named and on every server with one of the tags, tagged now or later. Absent or null: any server of its cluster. A service with a volume keeps its volume's server, and one with a GPU needs a GPU server. A change goes live without a deploy. The older `serverTags` is read as its tags."
           },
           "deploymentId": {
             "type": [
