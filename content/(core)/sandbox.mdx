@@ -355,7 +355,7 @@ Nothing starts until it's used: the first look at the screen or the first CDP co
 pyo sandbox create desktop
 ```
 
-Like `base`, it belongs to the installation and can't be deleted.
+Like `base`, it belongs to the installation and can't be deleted. It doesn't work in [machine mode](#machine-mode).
 
 ### On first use
 
@@ -401,6 +401,38 @@ Pyo doesn't use an image's `USER`, `ENV` or `WORKDIR` yet. Commands run as root 
 An image may take up to 10 GiB, and the server needs the disk space to unpack it. A server builds one template at a time.
 
 Templates belong to your team, or to the installation, which every team can use. Deleting a template removes it from the servers that made it.
+
+## Machine mode
+
+A sandbox in machine mode boots like a normal Linux machine, with <Term tip="The program that starts and manages services on most Linux systems.">systemd</Term> as its first process. Use it for what needs systemd: services, Docker, k3s and Tailscale. Its terminal, commands, files and ports work as in any sandbox.
+
+Turn it on when you create the sandbox:
+
+- **Dashboard:** the **Machine mode** switch in **New sandbox**.
+- **CLI:** `pyo sandbox create --machine`.
+- **API and SDK:** `machine: true`.
+- **MCP:** `machine` in `create_sandbox`.
+
+```bash
+pyo sandbox create --machine --memory 4096 --disk 20480
+```
+
+That size is what a Pyo install needs. The dashboard picks it for you when you turn the switch on.
+
+Machine mode needs:
+
+- **A sandbox server with KVM.** It runs on Firecracker only. On a gVisor server, Pyo says "sandbox-1 has no KVM, so machine mode can't run there."
+- **An up-to-date sandbox server.** A server whose daemon is older than Pyo 0.55.0 says "sandbox-1 needs an update before it can run machine mode." See [Update a server](#update-a-server).
+- **A template with systemd.** `base` has it, and so does a template you [build on `base`](#your-own-templates). With another image, the create fails and says the template has no systemd.
+- **1 GiB of memory or more.** When you don't set the memory, the sandbox gets 1 GiB.
+
+A sandbox in machine mode differs from other sandboxes:
+
+- **It starts slower.** It boots each time, and doesn't start from the template's snapshot.
+- **It can't be paused.**
+- **It doesn't work with `desktop`.** Use `base`, or a template built on it.
+- **Its hostname is its id**, like `sbx-ab12cd34ef56`.
+- **Services start when their package is installed**, as on a normal Ubuntu machine.
 
 ## Networking
 
