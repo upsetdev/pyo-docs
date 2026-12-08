@@ -196,4 +196,5 @@ Set the health check to **HTTP path** `/`, since Pyo only picks one for Railpack
 - **Served from your servers:** the files come from your servers, not a global <Term tip="A content delivery network keeps copies of your files in many places around the world, so they load fast everywhere.">CDN</Term>. For visitors far from them, put a CDN like Cloudflare in front.
 - **Inside the cluster:** a site served as static files has no address of its own inside the cluster. Other services reach it at its domain.
 - **As a service:** a site that [runs as a service](#run-it-as-a-service-instead) is a small service that's always on, with its own replicas and resources. See [Scaling](/docs/scaling).
+- **Files that aren't served:** hidden files and folders, like `.env` or `.git`, and `Caddyfile` and `pyo.jsonc` at the top of the folder. `.well-known` is served.
 - **Security headers:** for plain HTML sites that run as a service, Railpack's Caddy adds a few headers, including a `Content-Security-Policy`. If it blocks something your site needs, use your own Dockerfile. Served as static files, a site gets only the headers its [`_headers`](#_headers) sets.
