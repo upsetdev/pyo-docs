@@ -5,7 +5,16 @@ description: See traffic, logs and resource use without adding another tool.
 
 ## Analytics
 
-**Analytics**, in the sidebar's **Observability** menu, measures your sites from the web server's own logs, so there's no script to add. You get visitors, pages, <Term tip="The sites visitors came from, like a search engine or a link on social media.">referrers</Term>, countries, devices and browsers. **Server errors** is the share of requests answered with a 5xx status. Logs show 4xx and 5xx apart.
+**Analytics**, in the sidebar's **Observability** menu, measures your sites from the web server's own logs, so there's no script to add. You get visitors, page views, requests and the <Term tip="The time 95 out of 100 requests finished within. The slowest 5 took longer.">p95</Term> response time. Under them, each breakdown is a card: paths, errors, <Term tip="The sites visitors came from, like a search engine or a link on social media.">referrers</Term>, locations, browsers, operating systems, devices, user agents and IPs. A card shows its top eight. Its expand button opens all of them.
+
+- **Paths** lists page views per path. Open a path to see its full URLs. Hover one for the full address.
+- **Errors** lists paths by requests answered with a 5xx status. Clusters count them from Pyo 0.54 on. Open a path to see those requests in **Logs**.
+
+Under the chart are the request counts for 2xx, 3xx, 4xx and 5xx.
+
+The IPs card follows what the team keeps of addresses, under **Settings → Observability**. By default no addresses are kept, and the card stays empty. Analytics keep what they collect as long as analytics are kept (12 months by default).
+
+Logs show 4xx and 5xx apart.
 
 Visitors are counted with a <Term tip="A one-way code made from the visitor's IP address, browser and your site, mixed with a value that changes daily. It tells visits apart but can't be traced back to anyone.">hash</Term> that changes daily. Visitor IP addresses aren't kept by default. Each team chooses what's kept under its **Settings → Observability**, up to the installation's limit.
 
