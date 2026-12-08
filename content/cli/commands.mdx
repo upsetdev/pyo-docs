@@ -744,6 +744,7 @@ Options:
       --label <KEY=VALUE>       A label, key=value. Repeat for more
       --network <NETWORK>       internet or none [possible values: internet, none]
       --isolation <ISOLATION>   auto (Firecracker where the server has KVM, gVisor elsewhere) or vm (Firecracker only) [possible values: auto, vm]
+      --machine                 Boot systemd as its first process, so it can run services, Docker, k3s and Tailscale. Needs a sandbox server with KVM, and doesn't work with the desktop template. A Pyo install needs --memory 4096 and --disk 20480
       --project <PROJECT>       A project of the team (id), as a label
       --team <TEAM>             The team (slug or id). Defaults to your first team
   -h, --help                    Print help
@@ -1066,8 +1067,9 @@ Built-in databases
 Usage: pyo db [OPTIONS] <COMMAND>
 
 Commands:
-  import  Copy a Postgres or MySQL database, or a dump file, into an empty database, and follow it. Owners and admins
-  help    Print this message or the help of the given subcommand(s)
+  import   Copy a Postgres or MySQL database, or a dump file, into an empty database, and follow it. Owners and admins
+  restart  Restart a database while it runs. With replicas they restart first, then the primary hands over. Owners and admins
+  help     Print this message or the help of the given subcommand(s)
 
 Options:
       --url <URL>      Your Pyo, e.g. https://pyo.example.com (default: the one you signed in to) [env: PYO_URL]
@@ -1096,8 +1098,29 @@ Options:
       --token <TOKEN>  An API key, for CI (default: the one `pyo login` saved) [env: PYO_API_KEY]
       --json           Print the data as JSON and nothing else, for scripts and agents. Read commands only
       --retry          Run the last failed import again, from the same source
-      --team <TEAM>    The team (slug or id), when several have a database by that name
+      --team <TEAM>    The team (slug or id), when more than one has a database by that name
       --detach         Start it and exit, without following it
+  -h, --help           Print help
+  -V, --version        Print version
+```
+
+### `pyo db restart`
+
+Restart a database while it runs. With replicas they restart first, then the primary hands over. Owners and admins
+
+```text
+Restart a database while it runs. With replicas they restart first, then the primary hands over. Owners and admins
+
+Usage: pyo db restart [OPTIONS] <DATABASE>
+
+Arguments:
+  <DATABASE>  The database: its name or id
+
+Options:
+      --team <TEAM>    The team (slug or id), when more than one has a database by that name
+      --url <URL>      Your Pyo, e.g. https://pyo.example.com (default: the one you signed in to) [env: PYO_URL]
+      --token <TOKEN>  An API key, for CI (default: the one `pyo login` saved) [env: PYO_API_KEY]
+      --json           Print the data as JSON and nothing else, for scripts and agents. Read commands only
   -h, --help           Print help
   -V, --version        Print version
 ```
