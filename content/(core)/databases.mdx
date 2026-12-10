@@ -128,6 +128,8 @@ On the **Connect** tab, pick a service and connect it. The service must run on t
 
 They take effect on the service's next deploy, so redeploy it. If the service already has one of these variables, rename or remove it first. Disconnecting removes them, also on the next deploy.
 
+You can also add a Postgres database while you deploy a repository or an image. Under **Database**, choose **Add Postgres**, then make a new database or pick one on the same cluster. Pyo connects it before the first deploy, so the service starts with `DATABASE_URL` and `DATABASE_URL_DIRECT`.
+
 Two databases can add the same variable. Postgres and MySQL both add `DATABASE_URL`, for example. To connect a service to both, give the second one a **Prefix**. With `MYSQL`, its variables become `MYSQL_DATABASE_URL`, `MYSQL_HOST` and so on.
 
 The **Connection details** show the user and database name. Only team owners and admins can reveal the password and tokens.
