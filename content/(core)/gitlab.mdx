@@ -29,7 +29,7 @@ Each connection has these buttons:
 
 ## Deploy
 
-In **New deploy**, pick a project under **Your GitLab projects**, then a branch. Pyo lists the projects the token has the Maintainer role on.
+In **New deploy**, pick a project on the **Repository** tab. Pyo lists the projects the token has the Maintainer role on, in one list with your GitHub repositories. It deploys the project's default branch. To deploy another, pick it under **Advanced options**, in **Build**.
 
 Builds never get the connection's token. When a builder starts a build, Pyo makes a GitLab <Term tip="A token that can only read one repository.">deploy token</Term> for that repository. It can only read the code, expires within the hour, and Pyo revokes it when the build ends. It's never written to the build's logs or image.
 

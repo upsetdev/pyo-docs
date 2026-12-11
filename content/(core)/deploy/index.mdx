@@ -3,13 +3,17 @@ title: Deploying a service
 description: Deploy from Git, a container image or a template.
 ---
 
+Choose **New → Service** at the top of the dashboard. The **Deploy a service** page has three tabs: **Repository**, **Image** and **Template**.
+
 ## From Git
 
 Connect a repository and Pyo builds it on one of your builders.
 
-With [GitHub](/docs/github) or [GitLab](/docs/gitlab) connected, the deploy page lists your repositories. Pick one, and it deploys through that connection: private repositories work, and each push deploys.
+With [GitHub](/docs/github) or [GitLab](/docs/gitlab) connected, the **Repository** tab lists your repositories from both in one list, newest push first. Type in the field to filter the list. Pick a repository, and it deploys through that connection. Private repositories work, and each push deploys.
 
-Or paste the repository's URL as you have it. `github.com/acme/web`, `https://gitlab.com/acme/web.git` and SSH forms like `git@github.com:acme/web.git` all work. A GitLab URL with `/-/tree/<branch>` picks that branch too. Leave the branch empty to build the repository's default branch, like `main`, `master` or `trunk`.
+When a GitHub account shares only chosen repositories with Pyo, **Missing a repository?** under the list opens that account's installation on GitHub. Add the repository there, and the list shows it when you come back.
+
+Or paste the repository's URL into the same field, as you have it. `github.com/acme/web`, `https://gitlab.com/acme/web.git` and SSH forms like `git@github.com:acme/web.git` all work. The URL becomes the first row, with the GitHub or GitLab logo when it's on one of them. Choose **Continue**, or press Enter. A repository your connection can see deploys through that connection. A GitLab URL with `/-/tree/<branch>` picks that branch too. Leave the branch empty to build the repository's default branch, like `main`, `master` or `trunk`.
 
 - **Zero config:** with no <Term tip="A file in your repository with the steps to build your code into a container image.">Dockerfile</Term>, Pyo detects your framework and builds it.
 - **Static sites:** plain HTML or a built frontend, like Vite or Astro. See [Static sites](/docs/deploy/static-sites).
@@ -25,6 +29,8 @@ Each pull request can also get its own [preview](/docs/deploy/previews).
 
 Run any image by name, such as `ghcr.io/acme/api:1.2`. For private images, save a [registry login](/docs/registries) first.
 
+The **Image** tab lists the images your team's services pulled from a registry, newest deploy first. Images Pyo built from Git, and images pushed to Pyo's own registry, aren't listed. Pick one to deploy the tag it ran last. Or type an image in the field. It becomes the first row, so Enter continues with it. **Private image?** under the list opens **Integrations**, where you add a registry login.
+
 Each deploy looks the tag up in its registry and runs the digest it points to now. A tag you push again is pulled on the next deploy, and a server's older image under that tag never runs. Restarts and new replicas run the same digest. To deploy another tag or a digest from CI, see [Deploy a tag or digest](/docs/cli/ci#deploy-a-tag-or-digest).
 
 Pyo picks the port from the image's `EXPOSE` when it would otherwise have to guess, and sets the health check to match. It reads public images only. For a private image, or a registry that's slow to answer, check the port before you deploy.
@@ -35,11 +41,30 @@ Import a Compose file as a project, with a service for each Compose service. See
 
 ## From a template
 
-Pick a template and Pyo fills in the defaults. See [Deploying a template](/docs/templates).
+Pick a template on the **Template** tab and Pyo fills in the defaults. See [Deploying a template](/docs/templates).
 
 ## From another platform
 
 Bring your services over from Coolify, Dokploy, Railway or Vercel, with their variables, domains and databases. See [Importing from another platform](/docs/import-platforms).
+
+## Before you deploy
+
+After you pick a source, one page shows what Pyo will deploy. It opens with:
+
+- **Name** and the project. A service gets a new project unless you pick an existing one under its name.
+- **Database:** **Add Postgres** gives a repository or an image a Postgres database. See [Connect it to a service](/docs/databases#connect-it-to-a-service).
+- **Environment variables.**
+- **Domains:** tick **Free domain** or **Tailscale**, or choose **Your domain** to add your own.
+
+**Advanced options** has the rest, each with a default:
+
+- **Where it runs:** by **Region**, **Tags** or **Servers**. **Servers** lists your servers as rows to tick.
+- **Build** or **Image:** a repository has **Build**. It lists your repositories with the one you picked selected, and has the **Branch** and the Dockerfile settings. An image has **Image**, with its registry, name and tag.
+- **Resources**, **Health check**, **Volumes** and **Networking**. A template that keeps data shows **Volumes** above **Advanced options** instead.
+
+**Advanced options** opens by itself when **Deploy** finds a problem in one of its rows, or when there's no place to run yet.
+
+Choose **Deploy** to create the service and open its first deployment. You can change all of this later in the service's settings.
 
 ## Build machines
 
@@ -47,7 +72,7 @@ Git builds run on a [builder](/docs/builders). A builder runs on a server in you
 
 ## Follow a deployment
 
-A deployment's page shows its rollout as steps: **Build**, **Deploy** and **Health check**. A container image has no Build step. Each step shows how it went, how long it took and its own log lines. The step that's running is open, and so is a step that failed. Search, copy and full screen work across all the steps.
+A deployment's page shows its rollout under **Steps and logs**. **Build**, **Deploy** and **Health check** are joined by one line, each with its own log lines. A container image has no Build step. Each step shows how it went and how long it took. The step that's running is open, and so is a step that failed. Search, copy and full screen work across all the steps.
 
 ## Cancel or retry
 
