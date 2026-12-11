@@ -479,6 +479,22 @@ Each team also has limits on all its sandboxes together. Paused ones count.
 
 The team's owners and admins change them in the team's **Settings**, under **Sandboxes**, when every sandbox server the team uses is its own. When the installation has sandbox servers that every team shares, only the installation's admin changes them. On Pyo Cloud each team has only its own servers, so its owners and admins always can. Setting **Sandboxes at once** to 0 turns sandboxes off for the team. **Longest lifetime** can be up to 365 days, or **No limit**, which lets the team's sandboxes run until they're deleted.
 
+## Resize a sandbox
+
+A running sandbox can get a bigger disk, and more or fewer CPUs and memory:
+
+```bash
+pyo sandbox resize sbx_abc123 --disk 40960
+pyo sandbox resize sbx_abc123 --cpus 4 --memory 8192
+```
+
+- **Disk** only grows, and grows while the sandbox runs. Its processes keep running.
+- **CPUs and memory** restart the sandbox on the same disk and address. Its files stay. Its running processes and what's in `/tmp` end. The CLI asks first, and `-y` skips the question.
+
+The new size must fit the team's [limits](#limits) and, for more memory, the sandbox's server. A paused sandbox has to be resumed first. A sandbox created before its server ran Pyo 0.56 can't grow its disk: create a new one with a bigger disk instead. Its CPUs and memory can still change.
+
+The dashboard has **Resize** on the sandbox's page, next to its CPU and memory. The [API](/docs/api/reference/sandboxes/resize-sandbox) has `resizeSandbox`, and [MCP](#mcp) `resize_sandbox`.
+
 ## Names
 
 Every sandbox has a name, to tell it apart from the others and find it. Give one when you create it, like `checkout tests`, of up to 63 letters, digits, spaces, dashes, underscores and dots. Without one, Pyo makes up a short one like `quiet-river`.
@@ -575,7 +591,7 @@ pyo sandbox ports open sbx_abc123 3000
 pyo sandbox rm sbx_abc123
 ```
 
-`pyo sandbox create` starts from `base`. Name a template to start from another one, like `pyo sandbox create node-22`, and pick the server with `--server sandbox-1`. `--ttl` takes a lifetime like `30m`, `6h` or `7d`, or `none` to keep it until you delete it. It also has `ls`, `get`, `rename`, `pause`, `resume`, `extend` and `token`, and `servers` and `templates` to manage those. `exec`, `shell` and `cp` call the sandbox server at its connection's address. With Tailscale that's on your tailnet, so they need your tailnet. Without it they go through Pyo. See the [command reference](/docs/cli/commands#pyo-sandbox).
+`pyo sandbox create` starts from `base`. Name a template to start from another one, like `pyo sandbox create node-22`, and pick the server with `--server sandbox-1`. `--ttl` takes a lifetime like `30m`, `6h` or `7d`, or `none` to keep it until you delete it. It also has `ls`, `get`, `rename`, `pause`, `resume`, `extend`, `resize` and `token`, and `servers` and `templates` to manage those. `exec`, `shell` and `cp` call the sandbox server at its connection's address. With Tailscale that's on your tailnet, so they need your tailnet. Without it they go through Pyo. See the [command reference](/docs/cli/commands#pyo-sandbox).
 
 ### Dashboard
 
