@@ -7,16 +7,12 @@ A cron job runs on a schedule, finishes and stops. It doesn't serve traffic, so 
 
 ## Add one to a service
 
-Most cron jobs belong to a service, like a cleanup task for your website. Choose **New → Cron job**, or **Add cron job** under **Cron Jobs**, and pick the service. The job runs with that service's latest image and environment variables, so every deploy keeps it up to date. Changes to the job take effect without a redeploy.
+A cron job belongs to a service, like a cleanup task for your website. Open **Cron jobs** in the sidebar, choose **Add cron job** and pick the service. The job runs with that service's latest image and environment variables, so every deploy keeps it up to date. Changes to the job take effect without a redeploy.
 
-Give it a name, a schedule and a command. A service can't have cron jobs if it has a <Term tip="Storage that keeps a service's files across restarts and deploys.">volume</Term> that only one server can use. Each run would need that volume too.
+Give it a name, a command and a schedule:
 
-## Create a standalone one
-
-Deploy a new service from your repository or image. Under **Cron job**, choose **Add cron job**. Then set:
-
+- **Command:** what to run, like `npm run cleanup`. It runs through `sh`, so the image needs a shell.
 - **Schedule:** when it runs, in <Term tip="Five fields for the minute, hour, day of the month, month and day of the week. An asterisk means every.">cron syntax</Term>. Times are in UTC, so `0 3 * * *` runs at 03:00 UTC every day.
-- **Command:** what to run, like `npm run cleanup`. It runs through `sh`, so the image needs a shell. Leave it empty to use the image's default command.
 
 | Schedule | Runs |
 | --- | --- |
@@ -25,11 +21,17 @@ Deploy a new service from your repository or image. Under **Cron job**, choose *
 | `0 3 * * *` | Every day at 03:00 |
 | `0 9 * * 1` | Every Monday at 09:00 |
 
-Cron jobs use the same [environment variables](/docs/deploy/environment) and [imported secrets](/docs/external-secrets) as any other service.
+A service can't have cron jobs if it has a <Term tip="Storage that keeps a service's files across restarts and deploys.">volume</Term> that only one server can use. Each run would need that volume too.
+
+Cron jobs use the same [environment variables](/docs/deploy/environment) and [imported secrets](/docs/external-secrets) as their service.
+
+## Cron job services
+
+A service can also be a cron job itself. It runs on its schedule instead of staying up. The dashboard doesn't create these. One you already have stays under **Cron jobs** and keeps its schedule. Its command can be empty, which runs the image's default command.
 
 ## Watch its runs
 
-Open **Cron Jobs** and choose a job to see its last 50 runs. For each run, you see when it started, how long it took, whether it succeeded, its <Term tip="The number a program returns when it stops. Zero means it succeeded, and anything else means it failed.">exit code</Term> and the end of its output.
+Open **Cron jobs** and choose a job to see its last 50 runs. For each run, you see when it started, how long it took, whether it succeeded, its <Term tip="The number a program returns when it stops. Zero means it succeeded, and anything else means it failed.">exit code</Term> and the end of its output.
 
 When a run fails, Pyo adds it to your team's activity with the exit code or the reason. For example, `OOMKilled` means it ran out of memory. Set up [notifications](/docs/activity) to hear about it.
 
@@ -43,12 +45,14 @@ Output is the last 60 lines a run printed, up to 8 KB. Pyo reads it when the run
 
 ## Run it now
 
-Under **Cron Jobs**, choose **Run now** from the job's menu. This starts a run right away and doesn't change the schedule.
+Under **Cron jobs**, choose **Run now** from the job's menu. This starts a run right away and doesn't change the schedule.
 
 ## Pause it
 
-Under **Cron Jobs**, choose **Pause** from the job's menu. Choose **Resume** to schedule it again.
+Under **Cron jobs**, choose **Pause** from the job's menu. Choose **Resume** to schedule it again.
 
 ## Change the schedule
 
-Change it in the cron job's **Settings** tab, under **Schedule**, then redeploy. A service can't switch between being a cron job and running all the time. Create a new service instead.
+Under **Cron jobs**, choose **Edit** from the job's menu. The change takes effect without a redeploy.
+
+For a [cron job service](#cron-job-services), change it in the service's **Settings** tab, under **Schedule**, then redeploy. A service can't switch between being a cron job and running all the time.
