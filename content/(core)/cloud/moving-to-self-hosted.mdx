@@ -102,7 +102,7 @@ Do this for one database at a time. Its services are down from step 1 until step
 
    For MySQL, use port `3306` in the tunnel and `mysqldump` as in [Migrating a database](/docs/migrating#with-a-dump-file).
 
-4. **Import it** in your Pyo: **New → Import database**, then **Dump file**. Or copy the file to your computer and run `pyo db import main --file main.dump`. See [Import data](/docs/databases#import-data).
+4. **Import it** in your Pyo: open **Databases** in the sidebar, then **Postgres** or **MySQL**. Choose **New database**, then **Import** at the top right, then **Dump file**. Or copy the file to your computer and run `pyo db import main --file main.dump`. See [Import data](/docs/databases#import-data).
 5. **Connect** the new database to its services, and deploy them.
 6. **Move their domains** right away, as in [step 6](#6-move-your-domains).
 
