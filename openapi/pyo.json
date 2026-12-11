@@ -7,7 +7,7 @@
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
     },
-    "version": "0.55.0"
+    "version": "0.56.0"
   },
   "servers": [
     {
@@ -5392,6 +5392,130 @@
           },
           "500": {
             "description": "Pyo hit an internal error and logged it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-pyo-access": "sandboxes"
+      }
+    },
+    "/sandboxes/{id}/resize": {
+      "post": {
+        "tags": [
+          "Sandboxes"
+        ],
+        "summary": "Resize a sandbox",
+        "description": "Changes a running sandbox's CPUs, memory or disk. Fields left out stay.\nThe disk only grows, and grows while the sandbox runs. New CPUs or\nmemory restart the sandbox on the same disk: its files stay, its\nrunning processes and what's in `/tmp` end. Within the team's limits.\n\nAPI key access: **sandboxes**.",
+        "operationId": "resizeSandbox",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The sandbox's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Resize"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The sandbox at its new size.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A size out of range, or a smaller disk.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No API key, or not a valid one (revoked, expired or mistyped).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Past the team's sandbox limits.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such sandbox.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It isn't running, has ended, or its server needs an update.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Pyo hit an internal error and logged it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "It started before Pyo could grow disks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Its server has no room for the new memory.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11895,6 +12019,39 @@
         "x-tags": [
           "Teams"
         ]
+      },
+      "Resize": {
+        "type": "object",
+        "properties": {
+          "cpus": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "CPUs, 1 to 32. Restarts the sandbox.",
+            "minimum": 0
+          },
+          "memoryMib": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Memory in MiB, 128 to 65536. Restarts the sandbox.",
+            "minimum": 0
+          },
+          "diskMib": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Disk in MiB, up to 262144. Only grows, while the sandbox runs.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
       },
       "ResizeVolumeOp": {
         "type": "object",
