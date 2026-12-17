@@ -1,0 +1,50 @@
+---
+title: Sign in with Google or GitHub
+description: Let people sign in and sign up with their Google or GitHub account.
+---
+
+The sign-in and sign-up pages can show **Continue with Google** and **Continue with GitHub**. Each shows once an installation admin sets it up.
+
+## Who can use it
+
+- **An account Pyo knows.** A Google or GitHub account opens the Pyo account it was linked to before. The first time, it's linked to the Pyo account with the same email, when Google or GitHub says that email is verified.
+- **Someone new.** Pyo makes an account, with its own team, when [sign-ups](/docs/installation-settings#sign-ups) are open. When they're closed, only someone with an invite to that email can sign up this way, and they join the invite's team.
+- **Two-factor still applies.** With [two-factor authentication](/docs/two-factor) on, Pyo asks for the code after Google or GitHub.
+- **Admin sign-in still applies.** An installation admin signs in only from where [admin sign-in](/docs/admin-sign-in) allows.
+
+An account made with Google or GitHub has no password. To set one, use **Forgot password?** on the sign-in page. A password is needed to turn on two-factor or add a passkey.
+
+## Set up Google
+
+1. In [Google Cloud](https://console.cloud.google.com/apis/credentials), choose **Create credentials → OAuth client ID**, of type **Web application**.
+2. In Pyo, open **Settings → Security** and find **Sign in with Google**. Copy the **Authorized redirect URI** into the client's **Authorized redirect URIs**.
+3. Paste the client ID and client secret into Pyo, then choose **Save**.
+
+Google only allows `https://` redirect URIs, except for `localhost`. Open the dashboard at its `https://` address before you save.
+
+To turn it off, choose **Turn off**. Accounts made with Google keep working with a password or GitHub.
+
+## Set up GitHub
+
+GitHub sign-in uses the installation's [GitHub App](/docs/github). Nothing else to set up.
+
+The app needs the account permission **Email addresses: Read-only**, to read the account's verified email. Apps Pyo makes now ask for it. When an older app doesn't have it, **Settings → GitHub** says so:
+
+1. Choose **Update app** and set **Account permissions → Email addresses** to **Read-only**.
+2. Save the change on GitHub.
+
+GitHub asks each person to approve the new permission the next time they sign in.
+
+## When it doesn't work
+
+The sign-in page says why:
+
+| Message | What to do |
+| --- | --- |
+| No account uses that email, and sign-up is closed | Ask a team owner to invite that email. |
+| That account has no verified email | Verify the email with Google or GitHub, or make it your primary one on GitHub. |
+| This invite is for another email address | Sign in with the Google or GitHub account that has the invited email. |
+| Pyo's GitHub App can't read email addresses yet | An admin adds the permission above. |
+| That sign-in took too long or started in another browser | Start again from the sign-in page, in one browser. |
+
+Each sign-in is recorded in the account's [audit log](/docs/audit-log).
