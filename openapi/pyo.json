@@ -7,7 +7,7 @@
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
     },
-    "version": "0.56.0"
+    "version": "0.57.0"
   },
   "servers": [
     {
@@ -150,7 +150,7 @@
           "Servers"
         ],
         "summary": "Whether the team may add a server",
-        "description": "The same check Pyo makes as a new server, cluster or builder server is\nadded. Always yes when self-hosted. On Pyo Cloud, no without a\nsubscription that covers one more server, with the reason.\n\nAPI key access: **read**.",
+        "description": "The same check Pyo makes as a new server, cluster or builder server is\nadded. Always yes when self-hosted. On a hosted Pyo, no without a\nsubscription that covers one more server, with the reason.\n\nAPI key access: **read**.",
         "operationId": "getCanAddServer",
         "parameters": [
           {
@@ -1785,7 +1785,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`address` (in the cluster only, where servers pull from), `location` (`clusterId` and `server`, or null), `reachable`, `usedBytes`, `repositories`, `retainDeployments`, `lastCleanupAt`, `pushAddress`, `teamPath` and `tokens`. Each of `repositories` has `repository` (as servers pull it), `tailnetRepository`, `kind` (\"built\" or \"pushed\"), `serviceId`, `tags`, `bytes` and `lastPushAt`. `tailnetRepository` is a pushed repository's name on the team's tailnet, `<pushAddress>/<team>/<project>/<service>`. It's null for one Pyo built, or without a tailnet. `pushAddress` is the registry's address on the team's tailnet, where the team pushes and pulls its own images, or null without a tailnet. On Pyo Cloud each cluster keeps its own registry: `clusterRegistries` lists the team's clusters, each with `clusterId`, `name` and its registry's `pushAddress` on the cluster's tailnet (null until the cluster has Tailscale), and `pushAddress` is the first of them. Each of `tokens` has `id`, `name`, `scope`, `createdBy`, `createdAt`, `expiresAt` and `lastUsedAt`, but never the token itself.",
+            "description": "`address` (in the cluster only, where servers pull from), `location` (`clusterId` and `server`, or null), `reachable`, `usedBytes`, `repositories`, `retainDeployments`, `lastCleanupAt`, `pushAddress`, `teamPath` and `tokens`. Each of `repositories` has `repository` (as servers pull it), `tailnetRepository`, `kind` (\"built\" or \"pushed\"), `serviceId`, `tags`, `bytes` and `lastPushAt`. `tailnetRepository` is a pushed repository's name on the team's tailnet, `<pushAddress>/<team>/<project>/<service>`. It's null for one Pyo built, or without a tailnet. `pushAddress` is the registry's address on the team's tailnet, where the team pushes and pulls its own images, or null without a tailnet. On a hosted Pyo each cluster keeps its own registry: `clusterRegistries` lists the team's clusters, each with `clusterId`, `name` and its registry's `pushAddress` on the cluster's tailnet (null until the cluster has Tailscale), and `pushAddress` is the first of them. Each of `tokens` has `id`, `name`, `scope`, `createdBy`, `createdAt`, `expiresAt` and `lastUsedAt`, but never the token itself.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4911,17 +4911,7 @@
             }
           },
           "500": {
-            "description": "Pyo hit an internal error and logged it.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The server couldn't make `base` or `desktop`, or the template's image has no systemd for `machine`. The error says why.",
+            "description": "The server couldn't make `base` or `desktop`, the template's image has no systemd for `machine`, or the sandbox didn't start. The error says why.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5495,7 +5485,7 @@
             }
           },
           "500": {
-            "description": "Pyo hit an internal error and logged it.",
+            "description": "The sandbox didn't restart at its new size. The error says why.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5839,7 +5829,7 @@
           "Sandboxes"
         ],
         "summary": "Add a sandbox server",
-        "description": "Makes a server's one-time join code and the command to run on it. The\ncode works once, for 15 minutes. The command,\n`curl -fsSL <url>/server.sh | bash -s -- sandbox <token>`, runs\npyo-server with one token that carries the code. It installs Pyo's\nsandbox daemon, checks what the server can run (Firecracker where it has KVM,\ngVisor elsewhere) and joins Pyo. The server then gets its work from Pyo\nover HTTPS: Pyo never calls it. With Tailscale set up, the command also\njoins your tailnet, and the terminal, files and desktop open there.\nWithout, the server joins with its code alone at Pyo's public HTTPS\naddress, the terminal and files go through Pyo, and the desktop needs\nTailscale. Adding a server that hasn't joined yet again makes a new\ncode. With `id`, asking again changes that server until it joins. Team\nowners and admins. On Pyo Cloud, use createSandboxJoinCode.\n\nAPI key access: **full**.",
+        "description": "Makes a server's one-time join code and the command to run on it. The\ncode works once, for 15 minutes. The command,\n`curl -fsSL <url>/server.sh | bash -s -- sandbox <token>`, runs\npyo-server with one token that carries the code. It installs Pyo's\nsandbox daemon, checks what the server can run (Firecracker where it has KVM,\ngVisor elsewhere) and joins Pyo. The server then gets its work from Pyo\nover HTTPS: Pyo never calls it. With Tailscale set up, the command also\njoins your tailnet, and the terminal, files and desktop open there.\nWithout, the server joins with its code alone at Pyo's public HTTPS\naddress, the terminal and files go through Pyo, and the desktop needs\nTailscale. Adding a server that hasn't joined yet again makes a new\ncode. With `id`, asking again changes that server until it joins. Team\nowners and admins. On a hosted Pyo, use createSandboxJoinCode.\n\nAPI key access: **full**.",
         "operationId": "addSandboxServer",
         "requestBody": {
           "content": {
@@ -6015,7 +6005,7 @@
           "Sandboxes"
         ],
         "summary": "Make a sandbox server's join code",
-        "description": "On Pyo Cloud: adds a sandbox server to the team, or makes a new code for\none that hasn't joined yet, and the command to run on it. The code works\nonce, for 15 minutes. The command,\n`curl -fsSL <url>/server.sh | bash -s -- sandbox <token>`, runs\npyo-server with one token that carries the code. It installs Pyo's\nsandbox daemon and joins Pyo over HTTPS. The server then gets its work from Pyo. With\nTailscale on Integrations, the command also joins your tailnet with a\nkey from your team's Tailscale, and the terminal, files and desktop\nopen there. Without, the server joins with its code alone, the terminal\nand files go through Pyo, and the desktop needs Tailscale. With `id`,\nasking again changes that server until it joins. Team owners and\nadmins.\n\nAPI key access: **full**.",
+        "description": "On a hosted Pyo: adds a sandbox server to the team, or makes a new code for\none that hasn't joined yet, and the command to run on it. The code works\nonce, for 15 minutes. The command,\n`curl -fsSL <url>/server.sh | bash -s -- sandbox <token>`, runs\npyo-server with one token that carries the code. It installs Pyo's\nsandbox daemon and joins Pyo over HTTPS. The server then gets its work from Pyo. With\nTailscale on Integrations, the command also joins your tailnet with a\nkey from your team's Tailscale, and the terminal, files and desktop\nopen there. Without, the server joins with its code alone, the terminal\nand files go through Pyo, and the desktop needs Tailscale. With `id`,\nasking again changes that server until it joins. Team owners and\nadmins.\n\nAPI key access: **full**.",
         "operationId": "createSandboxJoinCode",
         "requestBody": {
           "content": {
@@ -6153,7 +6143,7 @@
             }
           },
           "409": {
-            "description": "On Pyo Cloud, the server doesn't join over HTTPS. Or the cluster that keeps your Tailscale isn't connected, the server's tailnet can't reach Pyo, or there's no Tailscale and Pyo has no HTTPS address the server can reach.",
+            "description": "On a hosted Pyo, the server doesn't join over HTTPS. Or the cluster that keeps your Tailscale isn't connected, the server's tailnet can't reach Pyo, or there's no Tailscale and Pyo has no HTTPS address the server can reach.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7998,6 +7988,24 @@
             "enum": [
               "createDatabase"
             ]
+          },
+          "placement": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Placement",
+                "description": "Servers by name or by tag. Null allows any server."
+              }
+            ]
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A location in this cluster, instead of names or tags."
           },
           "id": {
             "type": "string",
@@ -10012,6 +10020,40 @@
           }
         }
       },
+      "MoveDatabaseOp": {
+        "type": "object",
+        "title": "Move database",
+        "description": "Move instances outside the saved placement. Owners and admins only.\n\nAPI key access: **full**.",
+        "required": [
+          "op",
+          "id"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "moveDatabase"
+            ]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "id": "mdb_8kq2x7ad",
+          "op": "moveDatabase"
+        },
+        "examples": [
+          {
+            "id": "mdb_8kq2x7ad",
+            "op": "moveDatabase"
+          }
+        ],
+        "x-pyo-access": "full",
+        "x-tags": [
+          "Databases"
+        ]
+      },
       "NewDatabase": {
         "type": "object",
         "description": "A new database to import into, as `createDatabase` takes it (the team's\nowners and admins).",
@@ -10225,6 +10267,9 @@
           },
           {
             "$ref": "#/components/schemas/RestartDatabaseOp"
+          },
+          {
+            "$ref": "#/components/schemas/MoveDatabaseOp"
           },
           {
             "$ref": "#/components/schemas/UpdateDatabaseOp"
@@ -10605,6 +10650,7 @@
             "importCompose": "#/components/schemas/ImportComposeOp",
             "inviteMember": "#/components/schemas/InviteMemberOp",
             "joinServer": "#/components/schemas/JoinServerOp",
+            "moveDatabase": "#/components/schemas/MoveDatabaseOp",
             "redeployPreview": "#/components/schemas/RedeployPreviewOp",
             "removeAlertChannel": "#/components/schemas/RemoveAlertChannelOp",
             "removeBuilder": "#/components/schemas/RemoveBuilderOp",
@@ -10714,6 +10760,26 @@
               "null"
             ],
             "description": "Whether anyone can open the URL. A private port needs a sandbox\ntoken. True when left out."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Placement": {
+        "type": "object",
+        "properties": {
+          "servers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": []
           }
         },
         "additionalProperties": false
@@ -15139,6 +15205,24 @@
           "id": {
             "type": "string"
           },
+          "placement": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Placement",
+                "description": "Save a rule for new instances. Null clears it. Moving is separate."
+              }
+            ]
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A location in this cluster. Null clears it."
+          },
           "size": {
             "type": [
               "string",
@@ -15213,8 +15297,15 @@
           "deletionProtection": true,
           "id": "mdb_8kq2x7ad",
           "instances": 1,
+          "location": "Singapore, SG",
           "memoryMi": 1,
           "op": "updateDatabase",
+          "placement": {
+            "servers": [],
+            "tags": [
+              "gpu"
+            ]
+          },
           "pooler": true,
           "readReplicas": 1,
           "rest": true,
@@ -15228,8 +15319,15 @@
             "deletionProtection": true,
             "id": "mdb_8kq2x7ad",
             "instances": 1,
+            "location": "Singapore, SG",
             "memoryMi": 1,
             "op": "updateDatabase",
+            "placement": {
+              "servers": [],
+              "tags": [
+                "gpu"
+              ]
+            },
             "pooler": true,
             "readReplicas": 1,
             "rest": true,
