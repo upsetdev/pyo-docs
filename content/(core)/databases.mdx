@@ -21,6 +21,7 @@ Open **Databases** in the sidebar, then **Postgres**, **MySQL** or **KV**. Choos
 
 - **Engine:** the one you opened, or switch to **Postgres**, **MySQL** or **KV**.
 - **Name** and **Cluster:** any of your connected clusters.
+- **Placement:** which of the cluster's servers it runs on. **Any server** (the default), the servers in a region, the servers with a tag, or servers you pick. See [choose where it runs](#choose-where-it-runs).
 - **Size**, per instance:
 
   | Size | CPU | Memory | Set aside | Storage |
@@ -36,7 +37,7 @@ Open **Databases** in the sidebar, then **Postgres**, **MySQL** or **KV**. Choos
 
 - **Availability:** **Single server** has no automatic failover. **High availability** runs a primary and some **Replicas**. A replica takes over when the primary's server is lost. Postgres can have 2 to 8 replicas, KV 2 to 4 and MySQL 2 or 4. The default is 2.
 
-  2 replicas are enough for failover. More only help if your service reads from the **Replicas** address, shown on the database's **Overview**. Each replica keeps a full copy of the data, and for KV that copy is in memory. Replicas spread across your servers only as far as there are servers to spread to.
+  2 replicas are enough for failover. More only help if your service reads from the **Replicas** address, shown on the database's **Overview**. Each replica keeps a full copy of the data, and for KV that copy is in memory. With enough servers, each instance of a new high availability database runs on its own server, so losing one server never takes two instances. With fewer, Pyo says so before you create it.
 - **Connection pooler** (Postgres, on by default): many client connections share a few connections to the database, through <Term tip="A small, widely used connection pooler for Postgres.">PgBouncer</Term>. See [the pooler](#the-pooler).
 - **REST API** (KV, off by default): Redis commands over HTTP, for serverless and edge code.
 
@@ -176,6 +177,29 @@ On the **Settings** tab, you can:
 - turn the pooler or the REST API on or off
 
 Connected services pick up changed variables on their next deploy.
+
+## Choose where it runs
+
+**Placement** on the **Settings** tab shows the rule, the servers it matches, and the server each instance runs on. A database's placement works like a [service's](/docs/scaling#choosing-where-services-run): any server, a region, servers with a tag, or servers you pick. A tag means every server with that tag, now and later.
+
+Pyo checks the rule before it saves. It needs a matching server with room for the size, and for high availability one matching server per instance, like "Pick at least 3 available servers to keep each instance on a separate server."
+
+New instances and read replicas follow the rule. Running instances stay where they are until you move them:
+
+1. Change the rule and choose **Save**.
+2. When instances run outside it, Pyo asks: **Save and move**, or **Save, move later**.
+3. Instances move one at a time, replicas first and the primary last. **Placement** shows each one's progress.
+
+Owners and admins can move instances. Instances on servers that no longer match, for example after a tag changes, show **Doesn't match** and keep running until you move them.
+
+### Disks that stay on their server
+
+Most clusters keep a database's data on the disk of the server it runs on. Such a disk can't follow an instance to another server:
+
+- **Postgres and MySQL:** the rule saves and applies to new instances. Moving running ones is refused with "These disks aren't confirmed to work on another server. Moving requires portable storage."
+- **KV with high availability on separate servers:** instances can move. Pyo starts each one again on its new server with an empty disk, copies the data from the others, and hands the primary over first. During the hand-over, a write can fail with an error to try again. No write is lost.
+
+If a move takes more than 30 minutes, it stops and **Placement** says so. The instances keep running where they are.
 
 ## Restarts for updates
 
