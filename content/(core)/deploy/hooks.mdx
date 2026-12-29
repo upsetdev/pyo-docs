@@ -3,7 +3,7 @@ title: Using deploy hooks
 description: Trigger a deploy from CI, a CMS or a cron job.
 ---
 
-A deploy hook is a secret URL that deploys a service, or every service in a project, with its current settings. Git services build the <Term tip="The latest commit on the branch.">head</Term> of their branch. A project's hook skips stopped services.
+A deploy hook is a secret URL that deploys a service, or every service in a project, with its current settings. Git services build the <Term tip="The latest commit on the branch.">head</Term> of their branch. A project's hook skips stopped services. While a service's [traffic is split](/docs/deploy/traffic-splits), a hook deploys to its new version.
 
 Create one from the service or project, then call it:
 

@@ -426,6 +426,8 @@ Machine mode needs:
 - **A template with systemd.** `base` has it, and so does a template you [build on `base`](#your-own-templates). With another image, the create fails and says the template has no systemd.
 - **1 GiB of memory or more.** When you don't set the memory, the sandbox gets 1 GiB.
 
+To run k3s in a sandbox, update the sandbox server to Pyo 0.58.0 or later first. On older ones, the sandbox's kernel lacks what k3s needs for network policies and for services with more than one replica. Sandboxes you create after the update get the new kernel.
+
 A sandbox in machine mode differs from other sandboxes:
 
 - **It starts slower.** It boots each time, and doesn't start from the template's snapshot.

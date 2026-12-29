@@ -1,0 +1,98 @@
+---
+title: Splitting traffic
+description: Give a new version to some visitors before everyone gets it.
+---
+
+A traffic split runs a new version of a service next to the current one. You choose the share of visitors who get the new version, and compare the errors and response times of the two. Then you send everyone to it, or stop and go back.
+
+## Start a split
+
+1. On the service's page, open the menu next to **Deploy** and choose **Split traffic**.
+2. Choose the version. A service from Git takes a full commit, and an image takes a tag or digest. Leave it empty for the latest.
+3. Choose the share of visitors who get it: 5%, 10%, 25% or 50%.
+4. Choose **Start split**.
+
+Pyo builds and starts the new version first. Until it's ready, everyone gets the current version. If it doesn't start, everyone stays on the current version and the page says so.
+
+The split shows on the service's **Deployments** tab. The label at the top of the service, like **Split: 10% on new**, opens it.
+
+Developers, admins and owners can split traffic.
+
+## Who gets the new version
+
+A visitor stays on one version by their IP address. Pyo sets no cookie and stores nothing in the browser.
+
+- The same address gets the same version each time, also after a restart.
+- Raising the share moves more visitors to the new version. Nobody who has it goes back.
+- People who share an address, like in an office, get the same version.
+- A visitor whose address changes, like when a phone leaves Wi-Fi, can get the other version.
+
+The share is a share of addresses, so with few visitors it can be a bit off.
+
+For this, the gateway has to see each visitor's real address. If a load balancer is in front of your cluster, turn on [PROXY protocol](/docs/gateway#proxy-protocol-on-websites). Without it, every visitor has the load balancer's address and gets the same version. See [How a request travels](/docs/gateway#how-a-request-travels).
+
+## Compare the versions
+
+The **Traffic split** card shows each version's requests, errors and p95, the response time that 95% of requests stay under. An error is an answer with a 5xx status.
+
+The numbers start at the first full minute after the new version is live, and come a minute or two late. A push to the new version starts them again. They need [analytics](/docs/observability#analytics) to be on.
+
+**The new version has more errors** shows when all of these are true:
+
+- The new version got at least 50 requests.
+- Its error rate is at least twice the current version's.
+- Its error rate is at least 1 percentage point higher.
+
+It's a warning only. Pyo doesn't stop the split by itself.
+
+Each request your service gets has the header `x-pyo-version`, set to `current` or `new`, so your logs can tell the two apart.
+
+## Change the share
+
+On the card, pick a share up to 75% and choose **Change**. The [API](/docs/api/reference/deployments/set-split) takes any share from 1% to 99%.
+
+## End the split
+
+- **Send everyone to new** makes the new version the current one. Pyo deploys the image that's already running, without building it again. A static site is built again from the same commit. If the deploy fails, the split goes on. You can [roll back](/docs/deploy/rollbacks) later.
+- **Stop split** sends everyone back to the current version and removes the new one.
+
+Starting, changing and ending a split doesn't drop requests.
+
+## While traffic is split
+
+- **Deploy** is off for the service.
+- A push to the service's branch, or a [deploy hook](/docs/deploy/hooks), replaces the new version and keeps the share.
+- After you stop a split, the commits it tried aren't deployed by themselves. The service gets the next push, or a commit you deploy by hand.
+
+## What the new version gets
+
+The new version is a copy of the service, with the same variables, databases, size and number of replicas. It uses that much more CPU and memory until the split ends. It has no cron jobs of its own.
+
+<Callout type="warn">
+  Both versions use the same databases. If the new version runs a database migration, the current version has to keep working with it.
+</Callout>
+
+## What can be split
+
+The service has to be running, have a domain, and come from Git or an image. A split covers all its domains. These can't be split:
+
+- a service with a [volume](/docs/volumes), since two versions can't use it at once
+- a service deployed from an uploaded folder
+- a [cron job service](/docs/deploy/cron-jobs#cron-job-services)
+- a [preview](/docs/deploy/previews)
+
+Public TCP and UDP ports stay on the current version.
+
+The cluster needs its agent and roles from Pyo 0.58.0. If it has older ones, Pyo says what to do when you start a split.
+
+## With the API or an assistant
+
+| API operation | MCP tool | What it does |
+| --- | --- | --- |
+| `startSplit` | `start_split` | Starts a split with `percent`, and a `commit` or `reference` |
+| `getSplit` | `get_split` | Shows the state, the share and each version's numbers |
+| `setSplit` | `set_split` | Changes the share |
+| `finishSplit` | `finish_split` | Sends everyone to the new version |
+| `stopSplit` | `stop_split` | Sends everyone back to the current version |
+
+They need **Deploy** access. `getSplit` needs only **Read only**.
