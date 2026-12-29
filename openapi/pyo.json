@@ -7,7 +7,7 @@
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
     },
-    "version": "0.57.0"
+    "version": "0.58.0"
   },
   "servers": [
     {
@@ -768,6 +768,153 @@
           },
           "404": {
             "description": "No such service, or it isn't yours to see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Pyo hit an internal error and logged it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-pyo-access": "read"
+      }
+    },
+    "/services/{id}/split": {
+      "get": {
+        "tags": [
+          "Deployments"
+        ],
+        "summary": "A service's traffic split",
+        "description": "The version some visitors get next to the current one, and how each does.\n\nAPI key access: **read**.",
+        "operationId": "getSplit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`split`, or null when the service's traffic isn't split. `state`: \"starting\" (the new version isn't up yet, everyone gets the current one), \"running\", \"finishing\" (everyone is moving to the new version) or \"stopping\". `percent`: the share of visitors who get the new version. `startedAt`: when they first did. `error`: what went wrong last. `worse`: the new version fails clearly more often than the current one. `current` and `new`: each version's `serviceId`, `deploymentId` and `status`, and its `requests`, `errors` (5xx answers), `errorRate` and `p95` (ms) since `countedFrom`, when the new version became live. Those are null while they aren't counted (request analytics is off). They come a minute or two late.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No API key, or not a valid one (revoked, expired or mistyped).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such service, or it isn't yours to see.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Pyo hit an internal error and logged it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-pyo-access": "read"
+      }
+    },
+    "/cron-jobs": {
+      "get": {
+        "tags": [
+          "Cron jobs"
+        ],
+        "summary": "Cron jobs",
+        "description": "The commands a team's services run on a schedule, and the services that\nare cron jobs themselves, with each one's latest run.\n\nAPI key access: **read**.",
+        "operationId": "listCronJobs",
+        "parameters": [
+          {
+            "name": "team",
+            "in": "query",
+            "description": "The team's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service",
+            "in": "query",
+            "description": "Only this service's (`svc_…`).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`jobs`: each with `id` (null for a service that is itself a cron job), `serviceId`, `service` (its name), `name`, `schedule` (five fields, in UTC), `command`, `paused` and `lastRun` (`startedAt`, and `succeeded`: null while it runs), null before the first run.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No `team`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No API key, or not a valid one (revoked, expired or mistyped).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such team, or you aren't in it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9267,6 +9414,40 @@
         },
         "additionalProperties": false
       },
+      "FinishSplitOp": {
+        "type": "object",
+        "title": "Finish split",
+        "description": "Send everyone to a split's new version. The service is deployed with what the new version runs, then the split ends. Returns that `deploymentId`. If it fails, the split goes on.\n\nAPI key access: **deploy**.",
+        "required": [
+          "op",
+          "serviceId"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "finishSplit"
+            ]
+          },
+          "serviceId": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "op": "finishSplit",
+          "serviceId": "svc_8kq2x7ad"
+        },
+        "examples": [
+          {
+            "op": "finishSplit",
+            "serviceId": "svc_8kq2x7ad"
+          }
+        ],
+        "x-pyo-access": "deploy",
+        "x-tags": [
+          "Deployments"
+        ]
+      },
       "GithubInstallUrlOp": {
         "type": "object",
         "title": "GitHub install URL",
@@ -10419,6 +10600,18 @@
             "$ref": "#/components/schemas/DeployOp"
           },
           {
+            "$ref": "#/components/schemas/StartSplitOp"
+          },
+          {
+            "$ref": "#/components/schemas/SetSplitOp"
+          },
+          {
+            "$ref": "#/components/schemas/StopSplitOp"
+          },
+          {
+            "$ref": "#/components/schemas/FinishSplitOp"
+          },
+          {
             "$ref": "#/components/schemas/CancelOp"
           },
           {
@@ -10646,6 +10839,7 @@
             "detachVolume": "#/components/schemas/DetachVolumeOp",
             "discardClusterDraft": "#/components/schemas/DiscardClusterDraftOp",
             "disconnectDatabase": "#/components/schemas/DisconnectDatabaseOp",
+            "finishSplit": "#/components/schemas/FinishSplitOp",
             "githubInstallUrl": "#/components/schemas/GithubInstallUrlOp",
             "importCompose": "#/components/schemas/ImportComposeOp",
             "inviteMember": "#/components/schemas/InviteMemberOp",
@@ -10719,9 +10913,12 @@
             "setServerTags": "#/components/schemas/SetServerTagsOp",
             "setServiceBehindCdn": "#/components/schemas/SetServiceBehindCdnOp",
             "setServiceWaf": "#/components/schemas/SetServiceWafOp",
+            "setSplit": "#/components/schemas/SetSplitOp",
             "setTeamBackupSelection": "#/components/schemas/SetTeamBackupSelectionOp",
             "setTeamObservability": "#/components/schemas/SetTeamObservabilityOp",
+            "startSplit": "#/components/schemas/StartSplitOp",
             "stopService": "#/components/schemas/StopServiceOp",
+            "stopSplit": "#/components/schemas/StopSplitOp",
             "syncCompose": "#/components/schemas/SyncComposeOp",
             "testAlertChannel": "#/components/schemas/TestAlertChannelOp",
             "testCloudflare": "#/components/schemas/TestCloudflareOp",
@@ -12687,11 +12884,10 @@
       "RunCronJobOp": {
         "type": "object",
         "title": "Run cron job",
-        "description": "Run a cron job now.\n\nAPI key access: **deploy**.",
+        "description": "Run a cron job now, outside its schedule. `listCronRuns` shows how it went.\n\nAPI key access: **deploy**.",
         "required": [
           "op",
-          "serviceId",
-          "id"
+          "serviceId"
         ],
         "properties": {
           "op": {
@@ -12704,17 +12900,19 @@
             "type": "string"
           },
           "id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The cron job's id. Left out for a service that is itself a cron job."
           }
         },
         "example": {
-          "id": "crn_8kq2x7ad",
           "op": "runCronJob",
           "serviceId": "svc_8kq2x7ad"
         },
         "examples": [
           {
-            "id": "crn_8kq2x7ad",
             "op": "runCronJob",
             "serviceId": "svc_8kq2x7ad"
           }
@@ -12801,14 +12999,10 @@
       "SaveCronJobOp": {
         "type": "object",
         "title": "Save cron job",
-        "description": "Add a cron job to a service, or change one (by id).\n\nAPI key access: **full**.",
+        "description": "Add a cron job to a service: a command it runs on a schedule, with its image and variables. With `id` it changes that one, and what's left out stays as it is, so `paused` alone pauses or resumes it.\n\nAPI key access: **full**.",
         "required": [
           "op",
-          "serviceId",
-          "name",
-          "schedule",
-          "command",
-          "paused"
+          "serviceId"
         ],
         "properties": {
           "op": {
@@ -12824,38 +13018,45 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "The cron job to change, from `listCronJobs`. Left out, a new one is added."
           },
           "name": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Needed for a new one."
           },
           "schedule": {
-            "type": "string",
-            "description": "Five fields, in UTC: minute, hour, day of month, month, day of week."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Five fields, in UTC: minute, hour, day of month, month, day of week. Needed for a new one."
           },
           "command": {
-            "type": "string",
-            "description": "What it runs, through `sh -c`. Empty runs the image's default command."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What it runs, through `sh -c`, like npm run cleanup. Needed for a new one."
           },
           "paused": {
-            "type": "boolean"
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Paused jobs don't run on their schedule. A new one isn't paused when left out."
           }
         },
         "example": {
-          "command": "python manage.py clearsessions",
-          "name": "nightly-cleanup",
           "op": "saveCronJob",
-          "paused": false,
-          "schedule": "0 3 * * *",
           "serviceId": "svc_8kq2x7ad"
         },
         "examples": [
           {
-            "command": "python manage.py clearsessions",
-            "name": "nightly-cleanup",
             "op": "saveCronJob",
-            "paused": false,
-            "schedule": "0 3 * * *",
             "serviceId": "svc_8kq2x7ad"
           }
         ],
@@ -14265,6 +14466,48 @@
           "Firewall"
         ]
       },
+      "SetSplitOp": {
+        "type": "object",
+        "title": "Set split",
+        "description": "Change how many visitors get a split's new version. Raising it moves nobody back to the current one.\n\nAPI key access: **deploy**.",
+        "required": [
+          "op",
+          "serviceId",
+          "percent"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "setSplit"
+            ]
+          },
+          "serviceId": {
+            "type": "string"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many of 100 visitors get the new version: 1 to 99."
+          }
+        },
+        "example": {
+          "op": "setSplit",
+          "percent": 1,
+          "serviceId": "svc_8kq2x7ad"
+        },
+        "examples": [
+          {
+            "op": "setSplit",
+            "percent": 1,
+            "serviceId": "svc_8kq2x7ad"
+          }
+        ],
+        "x-pyo-access": "deploy",
+        "x-tags": [
+          "Deployments"
+        ]
+      },
       "SetTeamBackupSelectionOp": {
         "type": "object",
         "title": "Set team backup selection",
@@ -14458,6 +14701,62 @@
           }
         }
       },
+      "StartSplitOp": {
+        "type": "object",
+        "title": "Start split",
+        "description": "Split a service's traffic: run a new version next to the current one and give it to a share of the visitors on its domains. They get it once it's ready. A visitor stays on one version by IP address. Both versions use the same variables and databases. While traffic is split the service itself can't be deployed, and a push or a deploy hook replaces the new version. Returns `deploymentId` (the new version's) and `newServiceId`. For services with a domain and no volumes, run from an image or built from Git.\n\nAPI key access: **deploy**.",
+        "required": [
+          "op",
+          "serviceId",
+          "percent"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "startSplit"
+            ]
+          },
+          "serviceId": {
+            "type": "string"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many of 100 visitors get the new version: 1 to 99."
+          },
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The commit to build, in full. The branch's latest without one. For services built from Git."
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A tag or digest of the service's own image repository. The service's own without one. For services that run an image."
+          }
+        },
+        "example": {
+          "op": "startSplit",
+          "percent": 1,
+          "serviceId": "svc_8kq2x7ad"
+        },
+        "examples": [
+          {
+            "op": "startSplit",
+            "percent": 1,
+            "serviceId": "svc_8kq2x7ad"
+          }
+        ],
+        "x-pyo-access": "deploy",
+        "x-tags": [
+          "Deployments"
+        ]
+      },
       "StopServiceOp": {
         "type": "object",
         "title": "Stop service",
@@ -14490,6 +14789,40 @@
         "x-pyo-access": "deploy",
         "x-tags": [
           "Services"
+        ]
+      },
+      "StopSplitOp": {
+        "type": "object",
+        "title": "Stop split",
+        "description": "Stop a split: everyone gets the current version again, and the new one is removed.\n\nAPI key access: **deploy**.",
+        "required": [
+          "op",
+          "serviceId"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "stopSplit"
+            ]
+          },
+          "serviceId": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "op": "stopSplit",
+          "serviceId": "svc_8kq2x7ad"
+        },
+        "examples": [
+          {
+            "op": "stopSplit",
+            "serviceId": "svc_8kq2x7ad"
+          }
+        ],
+        "x-pyo-access": "deploy",
+        "x-tags": [
+          "Deployments"
         ]
       },
       "SyncBody": {
