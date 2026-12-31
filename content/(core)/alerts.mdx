@@ -58,7 +58,7 @@ A webhook sends each alert to your own URL as a `POST` with a JSON body:
 }
 ```
 
-`event` is one of `deploy_failed`, `server_offline`, `server_online`, `server_pressure`, `server_pressure_ended`, `outbound_blocked`, `outbound_back`, `backup_failed`, `certificate_expiring`, `certificate_failed` or `test`. `details` holds what the message names, like `project`, `cluster` or `service`. `at` is in milliseconds.
+`event` is one of `deploy_failed`, `server_offline`, `server_online`, `server_pressure`, `server_pressure_ended`, `tunnel_down`, `tunnel_up`, `outbound_blocked`, `outbound_back`, `backup_failed`, `certificate_expiring`, `certificate_failed` or `test`. `details` holds what the message names, like `project`, `cluster` or `service`. `at` is in milliseconds.
 
 The URL has to use `https://`. On your own Pyo, plain `http://` works for an address on a private network, like your LAN or tailnet, unless the installation turns private networks off. Pyo Cloud only sends to addresses on the internet. Pyo never calls its own server, link-local addresses (cloud metadata services among them) or its cluster's internal networks.
 
