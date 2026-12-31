@@ -12,6 +12,7 @@ Each channel gets all of these unless you turn some off:
 - **Deploy failed.** A build or rollout of a service failed.
 - **Server offline**, and **back online**. A server in a cluster stopped being ready, or a cluster's agent stopped reporting to Pyo for a minute.
 - **Server low on disk or memory**, and **back to normal**. A server ran low on disk space or memory, so Kubernetes may stop some of its pods.
+- **Outbound traffic blocked**, and **back**. The [outbound server](/docs/outbound-server) of a service and its backup can't be reached, so the service can't reach the internet.
 - **Backup failed.** A backup of a volume or database failed, or its server never answered.
 - **Certificate expiring or not renewed.** A certificate you uploaded, or one you made for [mTLS](/docs/certificates#mutual-tls-mtls), expires in 30 days, in 7 days, or has expired. Or the HTTPS certificate of a domain stopped working because it couldn't be renewed.
 

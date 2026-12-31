@@ -34,6 +34,7 @@ The file is JSON with comments and trailing commas:
     "autoRollback": true,
     "serveAs": "static", // a static site's build served as files, or "service"
     "timeout": 300, // seconds a request may take, up to 3600, 0 for no limit
+    "outbound": { "server": "server-1", "backup": "server-2" }, // backup is optional
   },
 
   "resources": {
@@ -52,6 +53,8 @@ Unknown settings are rejected, so a typo fails instead of being ignored.
 With `$schema` in the file, editors like VS Code complete each setting and explain it as you type.
 
 `deploy.timeout` is the service's [request timeout](/docs/domains#request-timeout): how many seconds Pyo Gateway waits for an answer before it returns 504. It's 300 by default, and 0 means no limit. It doesn't close WebSockets.
+
+`deploy.outbound` is the service's [outbound server](/docs/outbound-server): the server its internet traffic leaves from, and a backup. Only owners and admins can change it.
 
 The file's settings are for the service it's linked to. With `-s`, a command that names another service leaves them out. See [Another service](/docs/cli#another-service).
 

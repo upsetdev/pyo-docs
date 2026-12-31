@@ -24,6 +24,7 @@
     "scaling",
     "regions",
     "gateway",
+    "outbound-server",
     "volumes",
     "gpus",
     "sandbox",

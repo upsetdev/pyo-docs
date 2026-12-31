@@ -31,7 +31,7 @@ There are four ways to take Pyo off your machines:
 
 3. Once the machine goes offline, Pyo removes it from the cluster.
 
-This deletes k3s and everything it kept on that machine, including the files of any volumes there. On a joined server, `pyo-server uninstall` removes nothing and points to this script. A server whose volumes keep data on its disk can't be drained, so move or delete those services first, and delete detached volumes that are on it. A server that's already offline is removed with **Remove by force** instead.
+This deletes k3s and everything it kept on that machine, including the files of any volumes there. On a joined server, `pyo-server uninstall` removes nothing and points to this script. A server whose volumes keep data on its disk can't be drained, so move or delete those services first, and delete detached volumes that are on it. If a service uses it as its [outbound server](/docs/outbound-server) or backup, choose another one first. A server that's already offline is removed with **Remove by force** instead.
 
 The machine stays on your tailnet. If the [join command](/docs/servers) installed the NVIDIA Container Toolkit, it stays too. To remove the firewall rules it added, find the ones marked `Pyo ingress` or `k3s over Tailscale` and delete them by number:
 

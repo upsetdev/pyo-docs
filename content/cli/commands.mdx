@@ -547,6 +547,27 @@ Options:
   -V, --version            Print version
 ```
 
+## `pyo outbound`
+
+The server the service's internet traffic leaves from, and a backup. It changes without a redeploy. Without options, shows what it is now. Owners and admins change it
+
+```text
+The server the service's internet traffic leaves from, and a backup. It changes without a redeploy. Without options, shows what it is now. Owners and admins change it
+
+Usage: pyo outbound [OPTIONS]
+
+Options:
+  -s, --service <SERVICE>  The service: a name ("api", "shop/api") or id. Default: pyo.jsonc's
+      --url <URL>          Your Pyo, e.g. https://pyo.example.com (default: the one you signed in to) [env: PYO_URL]
+      --server <SERVER>    The server it leaves from, by name
+      --token <TOKEN>      An API key, for CI (default: the one `pyo login` saved) [env: PYO_API_KEY]
+      --backup <BACKUP>    The server used while that one can't be reached
+      --json               Print the data as JSON and nothing else, for scripts and agents. Read commands only
+      --off                Each replica's own server
+  -h, --help               Print help
+  -V, --version            Print version
+```
+
 ## `pyo scale`
 
 How many replicas the service runs. It changes right away, without a redeploy, and in pyo.jsonc too. Without a number, shows how many run now and where

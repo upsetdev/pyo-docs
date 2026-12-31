@@ -1,0 +1,83 @@
+---
+title: Outbound server
+description: Send a service's internet traffic from one server, so it always has the same IP.
+---
+
+By default, each <Term tip="One running copy of a service. More replicas share the traffic and keep it up if one stops.">replica</Term> reaches the internet from the server it runs on, with that server's IP. A service on several servers has several IPs, and they change when it moves.
+
+With an outbound server, all of a service's internet traffic leaves from one server of its cluster, wherever its replicas run. Use it when a payment provider, a bank or another partner only accepts connections from an IP you give them.
+
+It's off by default, and set for each service. Pyo runs nothing for it on a cluster until a service there uses it.
+
+## What you need
+
+- **2 or more servers** in the cluster.
+- **k3s's default pod network** (flannel with VXLAN). Other pod networks aren't supported.
+- **An up-to-date agent** on the cluster.
+- To be an owner or admin of the team. Everyone else can see the setting.
+
+When something is missing, the setting is disabled and says why.
+
+## Choose a server
+
+1. Open the service's **Networking** page.
+2. Under **Outbound traffic**, pick a server in **Leaves from**.
+3. Pick a **Backup** too if the service has to keep reaching the internet while that server is down.
+4. Choose **Save**.
+
+Turning it on or off replaces the service's replicas one at a time, without a deploy. A service with a [single-writer volume](/docs/volumes) restarts. Changing the server later keeps the replicas running but cuts their open outbound connections.
+
+To go back, pick **Same server**.
+
+From a terminal, use [`pyo outbound`](/docs/cli/commands#pyo-outbound):
+
+```bash
+pyo outbound --server server-1 --backup server-2
+pyo outbound          # show it
+pyo outbound --off
+```
+
+You can also set `deploy.outbound` in [`pyo.jsonc`](/docs/cli/pyo-jsonc), or use the `set_outbound` tool over [MCP](/docs/mcp).
+
+## Give partners the IP
+
+**IP to allow** shows the server's public IP, with a button to copy it. With a backup there are two, like `203.0.113.10` and `203.0.113.20`. Give your partner both. With only the first, they turn the service away while it uses the backup.
+
+The IP belongs to the server. If you choose another server or replace this one, give your partner the new IP first.
+
+## When a server is down
+
+| Status | What it means |
+| --- | --- |
+| Starting | The change is on its way to the cluster. |
+| Active | Traffic leaves from the server you chose. |
+| Using the backup | The server can't be reached, so traffic leaves from the backup. |
+| Blocked | Neither server can be reached, so outbound traffic is stopped. |
+
+Pyo switches to the backup after about 10 seconds without an answer, and back once the server has answered for 60 seconds. Each switch cuts open outbound connections.
+
+While it's blocked, the service can't reach the internet. It never uses another server's IP instead. It still answers visitors and reaches other services in the cluster. Pyo sends an [alert](/docs/alerts) when a service is blocked, and when it's back.
+
+You can't remove a server from the cluster while a service uses it as its server or backup. Pyo names those services. Choose another server for them first.
+
+## What it covers
+
+TCP and UDP connections the service opens to the internet, from its replicas, its [cron jobs](/docs/deploy/cron-jobs), its [previews](/docs/deploy/previews) and both versions of a [traffic split](/docs/deploy/traffic-splits).
+
+These go the usual way:
+
+- **Builds and image pulls.** They run outside the service.
+- **[Databases](/docs/databases)** that Pyo runs.
+- **Traffic inside the cluster**, like calls to another service.
+- **Private networks and your [tailnet](/docs/tailscale).**
+- **Answers to visitors**, on domains and public ports.
+
+DNS lookups may leave from another server, because the cluster's own DNS makes them. The connections that follow leave from the server you chose.
+
+It works over IPv4. On a cluster that also has IPv6, the service's IPv6 connections to the internet are blocked, so they can't leave with another IP.
+
+[Static sites](/docs/deploy/static-sites#served-as-static-files) served as files don't have the setting, because they open no connections.
+
+## On Pyo Cloud
+
+It works the same on Pyo Cloud. The traffic leaves from your own server and never goes through Pyo Cloud.

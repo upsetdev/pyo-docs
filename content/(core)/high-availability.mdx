@@ -18,6 +18,8 @@ To keep a service up through a server failure:
 3. Keep services <Term tip="A stateless service keeps nothing on its own disk or in memory between requests, like uploads or sessions. Any copy of it can answer, so it can move freely.">stateless</Term> where you can. Replicas spread across servers, and stateless services move to a healthy server if one fails.
 4. Point your domain at more than one server, through a <Term tip="A network of servers, like Cloudflare, that sits between visitors and your servers to speed up and protect your sites.">CDN</Term> or a load balancer. If DNS points at one server's address, traffic stops when that server does.
 
+If a service has an [outbound server](/docs/outbound-server), give it a backup too. Without one, the service can't reach the internet while that server is down.
+
 [Volumes](/docs/volumes) stay on the server that created them, so a service with a volume can't move to another server. For data that has to survive losing a server, use one of Pyo's [databases](/docs/databases) with high availability, or your database's own replication.
 
 ## What Pyo runs today
