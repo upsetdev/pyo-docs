@@ -22,9 +22,13 @@ The **Paths** tab lists the paths visitors requested, up to 100, with each one's
 
 ## Connections
 
-A service with public TCP or UDP ports has a **Connections** card on its **Overview**, for the ports that go through [Pyo Gateway](/docs/gateway#tcp-and-udp-ports). It shows connections, clients and data over time. Each connection shows its country, bytes, duration and outcome: ok, blocked, limited or unreachable. Blocked means the [firewall](/docs/firewall) or a port's IP rule stopped it.
+A service with public TCP or UDP ports has a **Connections** card on its **Overview**, for the ports that go through [Pyo Gateway](/docs/gateway#tcp-and-udp-ports). It shows connections, clients and data over time.
 
-A TCP connection is counted when it closes. A UDP exchange is counted once it's been quiet for a minute, and its duration includes that minute. Ports that skip the gateway aren't counted.
+Click **View analytics** on the card, or open **Analytics** and choose **Ports**, to see one service's ports in detail. Pick one port or all of them, over the last hour, 24 hours, 7 days or 30 days. Under the chart are the numbers for each port, outcomes, countries and the latest 50 connections. The latest connections come from the cluster, so they need it online. They show addresses only if the team keeps them, under its **Settings → Observability**.
+
+A connection's outcome is ok, blocked, over the limit or unreachable. Blocked means the [firewall](/docs/firewall) or a port's IP rule stopped it. Blocked UDP traffic isn't logged, so it isn't counted.
+
+A TCP connection is counted when it closes. On UDP, an exchange counts as one connection once it's been quiet for a minute. No duration is shown for UDP, because it would include that minute. Ports that skip the gateway aren't counted. A client that uses two ports counts on each.
 
 ## Request logs
 
