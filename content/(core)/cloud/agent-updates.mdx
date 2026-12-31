@@ -13,7 +13,7 @@ By default, Pyo Cloud updates each cluster's agent within a minute of a new vers
 
 To choose when instead, open **Settings**, and under **Agents**, turn off **Update agents automatically**. Owners and admins change this.
 
-A cluster whose agent is behind then shows **Update available** in its **Settings** tab. Choose **Update** to update it.
+A cluster whose agent is behind then shows **Update available** on its **Settings** page. Choose **Update** to update it.
 
 ## What an update changes
 
@@ -21,7 +21,7 @@ An update changes only the agent. It doesn't touch k3s, your services or the age
 
 ## Refresh a cluster
 
-Some of our updates change more than the agent. Your cluster then shows **Update needed** in its **Settings** tab. Run the command under **Refresh this cluster** on the cluster's first server. Your services keep running until you do.
+Some of our updates change more than the agent. Your cluster then shows **Update needed** on its **Settings** page. Run the command under **Refresh this cluster** on the cluster's first server. Your services keep running until you do.
 
 Your databases don't restart when we update Pyo Cloud, or when the agent updates. They move to their new images when you run that command. The panel says **Restarts your databases once** when it will restart them, so you choose the moment. Each restart is recorded in your team's **Activity**, like "Restarting the database main for an update". See [When databases restart](/docs/updating-pyo#when-databases-restart).
 

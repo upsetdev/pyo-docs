@@ -32,7 +32,7 @@ Pyo can't export a team from Pyo Cloud and import it elsewhere yet. You recreate
    pyo env pull -s shop/api shop-api.env
    ```
 
-   Secrets are left out. Team owners and admins can show each one under the service's **Settings → Environment**. Each time is recorded in **Activity**. Keep them somewhere safe.
+   Secrets are left out. Team owners and admins can show each one on the service's **Environment** page. Each time is recorded in **Activity**. Keep them somewhere safe.
 
 3. **Save your backups' password.** On **Backups**, choose **Restore** and reveal the repository password. Without it, the backups Pyo Cloud made can't be read once your team is gone.
 
@@ -88,7 +88,7 @@ Docker Compose projects can be imported again with `pyo deploy -f`. See [Docker 
 Do this for one database at a time. Its services are down from step 1 until step 6.
 
 1. **Stop** each service that writes to the database on Pyo Cloud, from its **⋯** menu.
-2. **Dump it on its server.** On the database's **Connect** tab in Pyo Cloud, find its address, like `main-rw.pyo-db-abc.svc.cluster.local`. For Postgres with a connection pooler, use `DATABASE_URL_DIRECT`. The name before the first dot is the service, and the part after it is the namespace. Open a tunnel to it:
+2. **Dump it on its server.** On the database's **Connect** page in Pyo Cloud, find its address, like `main-rw.pyo-db-abc.svc.cluster.local`. For Postgres with a connection pooler, use `DATABASE_URL_DIRECT`. The name before the first dot is the service, and the part after it is the namespace. Open a tunnel to it:
 
    ```bash
    sudo k3s kubectl -n pyo-db-abc port-forward svc/main-rw 15432:5432
@@ -138,7 +138,7 @@ Do this for each old server once nothing on it is needed.
 
    If k3s was there before you connected the server, don't remove it. See [Disconnect a cluster](/docs/uninstall#disconnect-a-cluster) instead.
 
-3. **Remove it from Pyo Cloud.** Once the cluster has been unreachable for 10 minutes, choose **Remove anyway** on its **Settings** tab and confirm. Your next invoice credits the server.
+3. **Remove it from Pyo Cloud.** Once the cluster has been unreachable for 10 minutes, choose **Remove anyway** on its **Settings** page and confirm. Your next invoice credits the server.
 4. **Connect it to your Pyo,** as a [cluster](/docs/clusters) of its own or as a [server](/docs/servers) in one you have.
 
 Until you remove k3s, the server's services keep running. Removing the cluster from Pyo Cloud alone changes nothing on the server.

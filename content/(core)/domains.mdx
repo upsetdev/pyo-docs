@@ -7,7 +7,7 @@ description: Put a service on the web, with certificates handled for you.
 
 A free domain needs no <Term tip="The system that points a domain name at a server's address. For your own domain, you add a record at your domain provider.">DNS</Term> setup, so it's the quickest way to get a service online.
 
-It's a <Term tip="A free service that answers any name ending in an IP address with that address.">nip.io</Term> name with your cluster's address in it, like `shop-web.203.0.113.7.nip.io`. Each cluster picks which address its free domains use, under **Free domains** on its **Settings** tab:
+It's a <Term tip="A free service that answers any name ending in an IP address with that address.">nip.io</Term> name with your cluster's address in it, like `shop-web.203.0.113.7.nip.io`. Each cluster picks which address its free domains use, under **Free domains** on its **Settings** page:
 
 - **Public IP:** the cluster's public address. Anyone on the internet can reach it, and it gets a Let's Encrypt certificate.
 - **Tailscale:** a server's [Tailscale](/docs/tailscale) address, like `shop-web.100.64.0.2.nip.io`. Only devices on your <Term tip="Your private Tailscale network. Only devices you've added to it can reach addresses on it.">tailnet</Term> can reach it. Pyo Gateway answers there on ports 80 and 443 even while the cluster's [public traffic](/docs/clusters#public-traffic) is off.
@@ -103,7 +103,7 @@ Some headers can't be changed, because Pyo Gateway sets or needs them: `Connecti
 
 ## In one place
 
-The team's **Domains** page has a row per domain. A green lock before the hostname means HTTPS works. A domain that needs attention shows an icon there instead, and a short note after the hostname, such as **Waiting for DNS** or **Certificate failed**. Hover the lock or the icon for details. A service's **Domains** tab shows the same lock, icons and notes. Each row on the team's page also shows:
+The team's **Domains** page has a row per domain. A green lock before the hostname means HTTPS works. A domain that needs attention shows an icon there instead, and a short note after the hostname, such as **Waiting for DNS** or **Certificate failed**. Hover the lock or the icon for details. A service's **Domains** page shows the same lock, icons and notes. Each row on the team's page also shows:
 
 - **Routed to:** the service and project the domain goes to, how many services share it, or where it redirects.
 - **Requests, 24h:** the domain's requests over the last 24 hours, as a small chart and a total. It shows a dash when the domain had no requests, or when [observability](/docs/observability#turning-it-on-or-off) is off. On a phone, this column is hidden.
@@ -143,7 +143,7 @@ You can also use [your own certificate](/docs/certificates), including wildcards
 
 ### When a certificate isn't issued
 
-While Let's Encrypt works on a certificate, the domain shows **Issuing certificate**. If it fails, or is still pending after 10 minutes, the domain shows **Certificate failed** with the reason. On the team's **Domains** page or the service's **Domains** tab, hover over it to read the reason. Pyo keeps trying on its own.
+While Let's Encrypt works on a certificate, the domain shows **Issuing certificate**. If it fails, or is still pending after 10 minutes, the domain shows **Certificate failed** with the reason. On the team's **Domains** page or the service's **Domains** page, hover over it to read the reason. Pyo keeps trying on its own.
 
 | Message | What it means |
 | --- | --- |

@@ -3,7 +3,7 @@ title: Firewall
 description: Choose who can reach a service, by address, range, country or CDN.
 ---
 
-Pyo's firewall decides who can reach a service over public traffic, and how often. You set it per service on the service's **Firewall** tab, under **Access**. With no rules, everyone gets in. Developers can change the rules. The [web application firewall](/docs/waf) has its own section on the same tab.
+Pyo's firewall decides who can reach a service over public traffic, and how often. You set it per service on the service's **Firewall** page, under **Access**. With no rules, everyone gets in. Developers can change the rules. The [web application firewall](/docs/waf) has its own section on the same page.
 
 ## Rules
 
@@ -57,7 +57,7 @@ A CDN's list can hold hundreds of ranges, so rate limits can't use one. **Tailne
 
 ## Behind Cloudflare
 
-Turn on **Behind Cloudflare** on the service's **Firewall** tab when your service's domains are proxied by Cloudflare (the orange cloud). Then:
+Turn on **Behind Cloudflare** on the service's **Firewall** page when your service's domains are proxied by Cloudflare (the orange cloud). Then:
 
 - Only Cloudflare can reach the service's websites. The rule list shows this first, as **Added by Behind Cloudflare**.
 - The firewall, rate limits and analytics see the real visitor, the address Cloudflare sends in `CF-Connecting-IP`. Country rules use the visitor's country.
@@ -104,7 +104,7 @@ Country rules work on every website domain. On a domain behind Cloudflare or thr
 
 ## See what was turned away
 
-Under **Analytics**, the service's **Firewall** tab shows the requests and TCP connections that were turned away. You see them over time, with the top rules, countries, addresses and paths. The latest ones show the rule that matched:
+Under **Analytics**, the service's **Firewall** page shows the requests and TCP connections that were turned away. You see them over time, with the top rules, countries, addresses and paths. The latest ones show the rule that matched:
 
 - the rule's name
 - **Behind Cloudflare**, if the request didn't come from Cloudflare
@@ -123,4 +123,4 @@ Change the firewall with the [addFirewallRule](/docs/api/reference/firewall/add-
 
 ## Web application firewall
 
-To check the content of website requests for attacks like SQL injection, turn on the [web application firewall](/docs/waf) on the service's **Firewall** tab.
+To check the content of website requests for attacks like SQL injection, turn on the [web application firewall](/docs/waf) on the service's **Firewall** page.

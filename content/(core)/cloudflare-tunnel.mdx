@@ -44,7 +44,7 @@ Turn off **Public ports** while the tunnel is on. Pyo moves the domains in your 
 
 ## Move one domain
 
-On a service's **Domains** tab, select **Switch to Tunnel**. Pyo adds the tunnel's route first, then points the name at the tunnel with a proxied CNAME record. While the record moves, the domain answers both ways, through the tunnel and directly. Once Cloudflare sends visitors through the tunnel, Pyo Gateway only lets the tunnel in. A client that connects to your server directly gets a 403.
+On a service's **Domains** page, select **Switch to Tunnel**. Pyo adds the tunnel's route first, then points the name at the tunnel with a proxied CNAME record. While the record moves, the domain answers both ways, through the tunnel and directly. Once Cloudflare sends visitors through the tunnel, Pyo Gateway only lets the tunnel in. A client that connects to your server directly gets a 403.
 
 Paths of the domain on other services, like `/api` on an API service, move with it. Pyo points the name at the tunnel only once every one of them answers through it. Switch back takes them back the same way.
 
@@ -118,7 +118,7 @@ The **Traffic** panel shows how the tunnel is doing:
 
 A connector that can't start says why, like `ImagePullBackOff`.
 
-Each domain on a service's **Domains** tab shows where it is: moving to the tunnel, on it, or **Switching back**. A domain that waits for Cloudflare's edge longer than 15 minutes says so there, with **Finish now**.
+Each domain on a service's **Domains** page shows where it is: moving to the tunnel, on it, or **Switching back**. A domain that waits for Cloudflare's edge longer than 15 minutes says so there, with **Finish now**.
 
 From the CLI:
 

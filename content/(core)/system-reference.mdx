@@ -224,7 +224,7 @@ On a machine with less than 3.5 GiB of memory, the k3s that Pyo installs gets a 
 
 At any size, the same script sets aside memory for k3s and the system, so containers are only scheduled into what's left. It writes kubelet's `kube-reserved` and `system-reserved` to `/etc/rancher/k3s/config.yaml.d/50-pyo-memory.yaml` each time k3s starts. See [Memory tiers](#memory-tiers) for the amounts. Servers you [add](/docs/servers) get all this too, when they join.
 
-On a server that already runs k3s, running the connect command again on the cluster's first server, or `install.sh` on the machine Pyo runs on, sets all this up. A cluster's **Settings** tab shows the command under [Refresh this cluster](/docs/clusters#refresh-a-cluster):
+On a server that already runs k3s, running the connect command again on the cluster's first server, or `install.sh` on the machine Pyo runs on, sets all this up. A cluster's **Settings** page shows the command under [Refresh this cluster](/docs/clusters#refresh-a-cluster):
 
 ```bash
 curl -fsSL http://127.0.0.1:8000/install/connect.sh | bash

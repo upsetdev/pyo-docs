@@ -41,7 +41,7 @@ Each merge request can get its own [preview](/docs/deploy/previews).
 
 Pyo adds a webhook to each project its services deploy from, for push events. The webhook sends a secret that Pyo checks, so nobody else can trigger deploys. Pyo removes the webhook when no service deploys from the project any more.
 
-Each push to a service's branch deploys it. You can turn that off per service under **Settings → Git**. A push doesn't deploy a service that's rolled back or pinned to a commit.
+Each push to a service's branch deploys it. You can turn that off on the service's **Settings** page, under **Deploys**. A push doesn't deploy a service that's rolled back or pinned to a commit.
 
 GitLab has to reach Pyo for webhooks. gitlab.com, or any GitLab on the internet, gets Pyo's public address. A GitLab on a private network or your tailnet gets Pyo's tailnet address first. When Pyo has no address GitLab can reach, such as gitlab.com and a Pyo only on your tailnet, Pyo checks the branch every minute instead. **Test** says when there's no webhook.
 

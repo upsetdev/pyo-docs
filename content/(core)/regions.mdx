@@ -9,7 +9,7 @@ Each server has a region. Pyo spreads a service's <Term tip="One running copy of
 
 Pyo detects each server's region from its address, like Singapore, and shows it with its country's flag.
 
-To group servers your own way, rename the region. For example, call two servers in different US cities `US East`. Choose **Change region** from a server's menu on the cluster's **Servers** tab, or on the server's page. A name can be up to 40 characters, and Pyo suggests regions your team already uses. **Detect automatically** puts the detected region back.
+To group servers your own way, rename the region. For example, call two servers in different US cities `US East`. Choose **Change region** from a server's menu on the cluster's **Servers** page, or on the server's page. A name can be up to 40 characters, and Pyo suggests regions your team already uses. **Detect automatically** puts the detected region back.
 
 The same region is used everywhere: to spread replicas, to route traffic, in the traffic view, and to [pin a service](/docs/scaling#choosing-where-services-run) to a region.
 
@@ -23,7 +23,7 @@ Existing services pick up regions at their next deploy.
 
 ## How traffic is routed
 
-While the cluster [accepts public traffic](/docs/clusters#public-traffic), each server answers the requests that reach it, through [Pyo Gateway](/docs/gateway). Build-only servers don't. Where the server sends them is set on the cluster's **Settings** tab, under **Traffic routing**:
+While the cluster [accepts public traffic](/docs/clusters#public-traffic), each server answers the requests that reach it, through [Pyo Gateway](/docs/gateway). Build-only servers don't. Where the server sends them is set on the cluster's **Settings** page, under **Traffic routing**:
 
 - **Local:** keep traffic on the same server. Requests go to a replica on the server they reached, otherwise to any healthy replica. It needs an agent that supports it, and shows as disabled otherwise.
 - **Regional** (the default): keep traffic within the same region. Requests go to a replica in the region, otherwise to any healthy replica.
