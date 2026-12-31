@@ -181,7 +181,7 @@ Some ports can't be public, because the servers or Pyo use them:
 
 | Protocol | Reserved ports |
 | --- | --- |
-| TCP | 22, 53, 80 and 443 (for websites), 2379, 2380, 6443, 10080, 10443, 10250, 19000 to 19003 |
+| TCP | 22, 53, 80 and 443 (for websites), 2379, 2380, 6443, 8977, 10080, 10443, 10250, 19000 to 19003 |
 | UDP | 53, 8472, 51820, 51821 |
 
 In [tunnel mode](/docs/cloudflare-tunnel#tcp-and-udp-ports), public TCP and UDP ports stay on the servers by default. They don't go through the tunnel. Turn off **Public TCP and UDP ports** under the cluster's **Traffic** to close them too.

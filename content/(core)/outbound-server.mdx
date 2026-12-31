@@ -13,7 +13,7 @@ It's off by default, and set for each service. Pyo runs nothing for it on a clus
 
 - **2 or more servers** in the cluster.
 - **k3s's default pod network** (flannel with VXLAN). Other pod networks aren't supported.
-- **An up-to-date agent** on the cluster.
+- **An up-to-date agent** on the cluster. If the cluster shows **Update needed**, [refresh it](/docs/clusters#refresh-a-cluster) first.
 - To be an owner or admin of the team. Everyone else can see the setting.
 
 When something is missing, the setting is disabled and says why.
@@ -25,9 +25,15 @@ When something is missing, the setting is disabled and says why.
 3. Pick a **Backup** too if the service has to keep reaching the internet while that server is down.
 4. Choose **Save**.
 
-Turning it on or off replaces the service's replicas one at a time, without a deploy. A service with a [single-writer volume](/docs/volumes) restarts. Changing the server later keeps the replicas running but cuts their open outbound connections.
+Turning it on or off replaces the service's replicas one at a time, without a deploy. A service with a [single-writer volume](/docs/volumes) restarts. A new replica starts once its route is in place, so it never uses another server's IP first.
+
+Changing the server later takes about 10 seconds. The replicas keep running, but their open outbound connections are cut.
 
 To go back, pick **Same server**.
+
+Pyo refuses a change while a deploy of the service, or of one of its previews, is running. It also refuses a new pick that's offline. You can still add a backup while the server you chose earlier is down.
+
+A [rollback](/docs/deploy/rollbacks) keeps the outbound server the service has now.
 
 From a terminal, use [`pyo outbound`](/docs/cli/commands#pyo-outbound):
 
@@ -37,7 +43,7 @@ pyo outbound          # show it
 pyo outbound --off
 ```
 
-You can also set `deploy.outbound` in [`pyo.jsonc`](/docs/cli/pyo-jsonc), or use the `set_outbound` tool over [MCP](/docs/mcp).
+You can also set `deploy.outbound` in [`pyo.jsonc`](/docs/cli/pyo-jsonc#outbound-server), or use the `set_outbound` tool over [MCP](/docs/mcp).
 
 ## Give partners the IP
 
@@ -49,32 +55,34 @@ The IP belongs to the server. If you choose another server or replace this one, 
 
 | Status | What it means |
 | --- | --- |
-| Starting | The change is on its way to the cluster. |
+| Starting | The route isn't in place yet, or no replica is running. |
 | Active | Traffic leaves from the server you chose. |
 | Using the backup | The server can't be reached, so traffic leaves from the backup. |
 | Blocked | Neither server can be reached, so outbound traffic is stopped. |
 
-Pyo switches to the backup after about 10 seconds without an answer, and back once the server has answered for 60 seconds. Each switch cuts open outbound connections.
+The backup takes over after about 10 seconds without an answer. The server takes back once it has answered for about 60 seconds. Each switch cuts open outbound connections.
 
-While it's blocked, the service can't reach the internet. It never uses another server's IP instead. It still answers visitors and reaches other services in the cluster. Pyo sends an [alert](/docs/alerts) when a service is blocked, and when it's back.
+Each server that runs a replica checks this for itself. The status shows the replicas that are worst off.
+
+While it's blocked, the service can't reach the internet. It never uses another server's IP instead. It still answers visitors and reaches other services in the cluster. Pyo adds it to **Activity** and sends an [alert](/docs/alerts) when a service is blocked, and when it's back.
 
 You can't remove a server from the cluster while a service uses it as its server or backup. Pyo names those services. Choose another server for them first.
 
 ## What it covers
 
-TCP and UDP connections the service opens to the internet, from its replicas, its [cron jobs](/docs/deploy/cron-jobs), its [previews](/docs/deploy/previews) and both versions of a [traffic split](/docs/deploy/traffic-splits).
+TCP and UDP connections the service opens to the internet, from its replicas, its [cron jobs](/docs/deploy/cron-jobs), its [previews](/docs/deploy/previews) and both versions of a [traffic split](/docs/deploy/traffic-splits). Previews and the new version of a split follow the service, so you change it on the service.
 
 These go the usual way:
 
 - **Builds and image pulls.** They run outside the service.
 - **[Databases](/docs/databases)** that Pyo runs.
-- **Traffic inside the cluster**, like calls to another service.
+- **Traffic inside the cluster**, like calls to another service or to one of the cluster's own servers.
 - **Private networks and your [tailnet](/docs/tailscale).**
 - **Answers to visitors**, on domains and public ports.
 
 DNS lookups may leave from another server, because the cluster's own DNS makes them. The connections that follow leave from the server you chose.
 
-It works over IPv4. On a cluster that also has IPv6, the service's IPv6 connections to the internet are blocked, so they can't leave with another IP.
+It works over IPv4. While it's on, the service's IPv6 connections to the internet are always blocked, so they can't leave with another IP.
 
 [Static sites](/docs/deploy/static-sites#served-as-static-files) served as files don't have the setting, because they open no connections.
 

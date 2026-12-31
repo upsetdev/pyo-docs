@@ -54,9 +54,16 @@ With `$schema` in the file, editors like VS Code complete each setting and expla
 
 `deploy.timeout` is the service's [request timeout](/docs/domains#request-timeout): how many seconds Pyo Gateway waits for an answer before it returns 504. It's 300 by default, and 0 means no limit. It doesn't close WebSockets.
 
-`deploy.outbound` is the service's [outbound server](/docs/outbound-server): the server its internet traffic leaves from, and a backup. Only owners and admins can change it.
-
 The file's settings are for the service it's linked to. With `-s`, a command that names another service leaves them out. See [Another service](/docs/cli#another-service).
+
+## Outbound server
+
+`deploy.outbound` sets the service's [outbound server](/docs/outbound-server): the server its internet traffic leaves from, and a backup if you want one.
+
+- **Leave it out** to keep what the service has now.
+- **Set it to `null`** to turn it off.
+
+Only team owners and admins can change it. If someone else deploys a file that changes it, Pyo refuses the deploy. `pyo outbound` doesn't change the file. It tells you when the file says something else, because the next `pyo deploy` applies the file.
 
 ## Secrets
 

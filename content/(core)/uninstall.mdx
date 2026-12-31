@@ -75,7 +75,7 @@ It lists what it will remove, and asks you to type `yes`. It stops the agent fir
 | --- | --- |
 | The Pyo agent, its roles and its admission policy | `pyo-system` |
 | Your projects, with their services, volumes and databases | Their namespaces, and `pyo-db-*` |
-| The databases system and the WAF | `pyo-databases`, `pyo-waf` |
+| The databases system, the WAF and [outbound servers](/docs/outbound-server) | `pyo-databases`, `pyo-waf`, `pyo-outbound` |
 | Pyo Gateway | `pyo-gateway` |
 | cert-manager, if Pyo installed it and nothing else uses it | `cert-manager` |
 | Join tokens, the GPU device plugin and a DNS disruption budget | Pyo's own objects in `kube-system` |
@@ -140,7 +140,7 @@ k3s is removed only if Pyo's installer installed it, and nothing but Pyo and k3s
 
 Before it removes k3s, the uninstaller looks for anything in it that isn't Pyo's or k3s's own:
 
-- Pyo's: `pyo-system`, `pyo-gateway`, `pyo-waf`, `pyo-databases`, `cert-manager` when Pyo installed it, your projects' namespaces and `pyo-db-*`, and Pyo's charts and objects in `kube-system`.
+- Pyo's: `pyo-system`, `pyo-gateway`, `pyo-waf`, `pyo-databases`, `pyo-outbound`, `cert-manager` when Pyo installed it, your projects' namespaces and `pyo-db-*`, and Pyo's charts and objects in `kube-system`.
 - k3s's own: `default`, `kube-system`, `kube-public` and `kube-node-lease`, with CoreDNS, the local-path provisioner, metrics-server, ServiceLB and k3s's own charts.
 
 Anything else means k3s is kept: another namespace with workloads, volume claims or Helm releases, another HelmChart or Helm release, other workloads in `kube-system` or `default`, and volumes not claimed in Pyo's namespaces. Then k3s stays, and Pyo is removed from it as if k3s had been there before:
