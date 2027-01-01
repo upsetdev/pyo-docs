@@ -547,6 +547,27 @@ Options:
   -V, --version            Print version
 ```
 
+## `pyo outbound`
+
+Show or choose the server a service's outbound traffic leaves from, so what it calls sees that server's IP address. A change takes a few seconds, without a redeploy. While neither that server nor the backup can be reached, outbound traffic stops, and never leaves from another server. Without options, shows how it leaves now
+
+```text
+Show or choose the server a service's outbound traffic leaves from, so what it calls sees that server's IP address. A change takes a few seconds, without a redeploy. While neither that server nor the backup can be reached, outbound traffic stops, and never leaves from another server. Without options, shows how it leaves now
+
+Usage: pyo outbound [OPTIONS]
+
+Options:
+  -s, --service <SERVICE>  The service: a name ("api", "shop/api") or id. Default: pyo.jsonc's
+      --url <URL>          Your Pyo, e.g. https://pyo.example.com (default: the one you signed in to) [env: PYO_URL]
+      --server <SERVER>    The server it leaves from, by name
+      --token <TOKEN>      An API key, for CI (default: the one `pyo login` saved) [env: PYO_API_KEY]
+      --backup <BACKUP>    The server that takes over while that one can't be reached
+      --json               Print the data as JSON and nothing else, for scripts and agents. Read commands only
+      --off                Leave from each replica's own server again
+  -h, --help               Print help
+  -V, --version            Print version
+```
+
 ## `pyo scale`
 
 How many replicas the service runs. It changes right away, without a redeploy, and in pyo.jsonc too. Without a number, shows how many run now and where

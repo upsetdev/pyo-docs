@@ -158,6 +158,8 @@ Requests to your domains go through [Pyo Gateway](/docs/gateway) on each server.
 
 ## Other kinds of traffic
 
+This page is about traffic to your services. For the IP they reach the internet from, see [Outbound server](/docs/outbound-server).
+
 Services aren't limited to websites. A port can be:
 
 - **Private:** reachable only inside the cluster. Use this for databases and internal APIs.
@@ -186,7 +188,7 @@ Some ports can't be public, because the servers or Pyo use them:
 
 A service can have one of these from before 0.59.0:
 
-- **TCP 5005, 5006, 6444, 10248, 10249, 10256, 10257 or 10259:** it keeps running, and you can still change its other settings. Its next deployment needs another public port.
+- **TCP 5005, 5006, 6444, 8977, 10248, 10249, 10256, 10257 or 10259:** it keeps running, and you can still change its other settings. Its next deployment needs another public port.
 - **TCP 8000, or UDP 443 or 10443 through the gateway:** it keeps the port and still deploys. Once it has moved to another port, a [rollback](/docs/deploy/rollbacks) doesn't bring the old one back.
 
 In [tunnel mode](/docs/cloudflare-tunnel#tcp-and-udp-ports), public TCP and UDP ports stay on the servers by default. They don't go through the tunnel. Turn off **Public TCP and UDP ports** under the cluster's **Traffic** to close them too.

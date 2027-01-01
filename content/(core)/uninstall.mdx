@@ -31,7 +31,7 @@ There are four ways to take Pyo off your machines:
 
 3. Once the machine goes offline, Pyo removes it from the cluster.
 
-This deletes k3s and everything it kept on that machine, including the files of any volumes there. On a joined server, `pyo-server uninstall` removes nothing and points to this script. A server whose volumes keep data on its disk can't be drained, so move or delete those services first, and delete detached volumes that are on it. A server that's already offline is removed with **Remove by force** instead.
+This deletes k3s and everything it kept on that machine, including the files of any volumes there. On a joined server, `pyo-server uninstall` removes nothing and points to this script. A server whose volumes keep data on its disk can't be drained, so move or delete those services first, and delete detached volumes that are on it. If a service uses it as its [outbound server](/docs/outbound-server) or backup, choose another one first. A server that's already offline is removed with **Remove by force** instead.
 
 The machine stays on your tailnet. If the [join command](/docs/servers) installed the NVIDIA Container Toolkit, it stays too. To remove the firewall rules it added, find the ones marked `Pyo ingress` or `k3s over Tailscale` and delete them by number:
 
@@ -75,10 +75,12 @@ It lists what it will remove, and asks you to type `yes`. It stops the agent fir
 | --- | --- |
 | The Pyo agent, its roles and its admission policy | `pyo-system` |
 | Your projects, with their services, volumes and databases | Their namespaces, and `pyo-db-*` |
-| The databases system and the WAF | `pyo-databases`, `pyo-waf` |
+| The databases system, the WAF and [outbound servers](/docs/outbound-server) | `pyo-databases`, `pyo-waf`, `pyo-outbound` |
 | Pyo Gateway | `pyo-gateway` |
 | cert-manager, if Pyo installed it and nothing else uses it | `cert-manager` |
 | Join tokens, the GPU device plugin and a DNS disruption budget | Pyo's own objects in `kube-system` |
+
+If services use an [outbound server](/docs/outbound-server), keep all servers on while this runs. It clears their routes on each server, which can take several minutes. If one is off, it names that server. Restart it to clear its routes.
 
 It only deletes objects Pyo made, found by their names and Pyo's labels. Other namespaces, the Gateway API and k3s's own components stay. A volume with a `Retain` policy keeps its data on the server's disk. It lists those with their paths. Run on the server, it also removes [automatic updates](/docs/cloud/agent-updates) when they're set up there.
 
@@ -140,7 +142,7 @@ k3s is removed only if Pyo's installer installed it, and nothing but Pyo and k3s
 
 Before it removes k3s, the uninstaller looks for anything in it that isn't Pyo's or k3s's own:
 
-- Pyo's: `pyo-system`, `pyo-gateway`, `pyo-waf`, `pyo-databases`, `cert-manager` when Pyo installed it, your projects' namespaces and `pyo-db-*`, and Pyo's charts and objects in `kube-system`.
+- Pyo's: `pyo-system`, `pyo-gateway`, `pyo-waf`, `pyo-databases`, `pyo-outbound`, `cert-manager` when Pyo installed it, your projects' namespaces and `pyo-db-*`, and Pyo's charts and objects in `kube-system`.
 - k3s's own: `default`, `kube-system`, `kube-public` and `kube-node-lease`, with CoreDNS, the local-path provisioner, metrics-server, ServiceLB and k3s's own charts.
 
 Anything else means k3s is kept: another namespace with workloads, volume claims or Helm releases, another HelmChart or Helm release, other workloads in `kube-system` or `default`, and volumes not claimed in Pyo's namespaces. Then k3s stays, and Pyo is removed from it as if k3s had been there before:
