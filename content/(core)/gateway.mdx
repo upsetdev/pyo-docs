@@ -68,7 +68,7 @@ Each cluster has a **Gateway** panel on its **Settings** tab, under **Traffic**.
 The dashboard asks before a save that drops connections. Visitors reconnect by themselves. WebSockets and uploads still running are cut.
 
 <Callout type="warn">
-  HTTP/3 needs UDP port 443 open to every server. Open it in your provider's firewall: Pyo can't see that firewall. If a service publishes UDP port 443 itself, free it first.
+  HTTP/3 needs UDP port 443 open to every server. Open it in your provider's firewall: Pyo can't see that firewall. You can't turn HTTP/3 on while a service on the cluster has public UDP port 443, or 10443 through the gateway. Give that service another port and deploy it first.
 </Callout>
 
 With compression on, the gateway compresses answers itself and asks your service for uncompressed ones. Files your service keeps compressed (`.br`, `.gz`) aren't used then. Plain HTTP isn't compressed.

@@ -179,7 +179,14 @@ Some ports can't be public, because the servers or Pyo use them:
 
 | Protocol | Reserved ports |
 | --- | --- |
-| TCP | 22, 53, 80 and 443 (for websites), 2379, 2380, 6443, 10080, 10443, 10250, 19000 to 19003 |
+| TCP | 22, 53, 80 and 443 (for websites), 2379, 2380, 5005, 5006, 6443, 6444, 7080, 7443, 8977, 10080, 10248 to 10250, 10256, 10257, 10259, 10443, 19000 to 19003 |
+| TCP, on the cluster Pyo runs on | 8000 |
 | UDP | 53, 8472, 51820, 51821 |
+| UDP, through the gateway | 443 and 10443 (for HTTP/3) |
+
+A service can have one of these from before 0.59.0:
+
+- **TCP 5005, 5006, 6444, 10248, 10249, 10256, 10257 or 10259:** it keeps running, and you can still change its other settings. Its next deployment needs another public port.
+- **TCP 8000, or UDP 443 or 10443 through the gateway:** it keeps the port and still deploys. Once it has moved to another port, a [rollback](/docs/deploy/rollbacks) doesn't bring the old one back.
 
 In [tunnel mode](/docs/cloudflare-tunnel#tcp-and-udp-ports), public TCP and UDP ports stay on the servers by default. They don't go through the tunnel. Turn off **Public TCP and UDP ports** under the cluster's **Traffic** to close them too.

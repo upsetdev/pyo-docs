@@ -304,5 +304,5 @@ Pyo keeps its keys as Kubernetes Secrets in `pyo-system`.
 | `pyo-postgres` | The password and address for Pyo's database. |
 | `pyo-clickhouse` | The ClickHouse password. |
 | `pyo-backup-store` | The backup store's internal secret and admin token, and Pyo's own key to it. Teams' keys are kept in Pyo's database, encrypted. |
-| `pyo-bootstrap` | The key this machine uses to connect itself, and to prove it's the cluster Pyo runs on. Only on that cluster. |
+| `pyo-bootstrap` | The key this machine uses to connect itself, and to prove it's the cluster Pyo runs on. Only on that cluster, and in `/etc/pyo/bootstrap-key` on the server. Pyo refuses it on requests that came through the gateway. See [how to replace it](/docs/securing-pyo#replacing-the-install-key-and-agent-token). |
 | `pyo-geoip` | Your GeoLite2 license key, if you've added one. |

@@ -158,9 +158,46 @@ These protect you out of the box, so leave them on unless you have a reason:
 - Visitor IP addresses not being kept, in [installation settings](/docs/installation-settings)
 - [Encrypted secrets](/docs/encryption): mark passwords and tokens as secret, so they aren't stored as variables
 - Limits on sign-in attempts. After 10 wrong passwords for one email, or 30 failed sign-ins from one IP address, within 15 minutes, Pyo answers "Too many attempts" until the 15 minutes are up. Signing in resets the email's count. Other attempts are limited too: 30 failed passkey sign-ins per IP address, 10 wrong passwords per account when adding a passkey, and 20 sign-ups per IP address an hour.
-- For these limits, the IP address is the connection's own, or the one Pyo Gateway reports for it. A forwarded address from anywhere else, your tailnet included, is ignored. If you put another proxy in front of Pyo, list its addresses in `PYO_TRUSTED_PROXIES` as comma-separated ranges. This replaces the default, `10.42.0.0/16,2001:cafe:42::/56`, so keep those in the list. See [Client IP headers](#client-ip-headers).
+- For these limits, the IP address is the connection's own, or the one Pyo Gateway reports for it. A forwarded address from anywhere else, your tailnet included, is ignored. If you put another proxy in front of Pyo, list its addresses in `PYO_TRUSTED_PROXIES` as comma-separated ranges. This replaces the default, `10.42.0.0/16,2001:cafe:42::/56`, so keep those in the list. Have your proxy send `X-Forwarded-For` too. Pyo refuses the [install key](#replacing-the-install-key-and-agent-token) on requests that carry it. Caddy sends it by itself, nginx and HAProxy only when you set it. See [Client IP headers](#client-ip-headers).
 - Sessions: you're signed out after 7 days without using Pyo, and 30 days after signing in.
 - Invite links: people join a team with the link from their invite, not by signing up with the invited address. See [Inviting your team](/docs/teams#invite-people).
+
+## Replacing the install key and agent token
+
+The server Pyo runs on has two keys of its own:
+
+- **Install key:** proves to Pyo that a command, like `pyo-reset-login`, runs on that server. It's in `/etc/pyo/bootstrap-key`. Anyone who has it can take over Pyo.
+- **Agent token:** the cluster's agent signs in to Pyo with it and gets its commands, secrets included.
+
+Replace both if either may have leaked. If you update from a version before 0.59.0, also check whether a service on the cluster Pyo runs on ever had public TCP port `8000`:
+
+| Was there such a service? | What to do |
+| --- | --- |
+| No | Nothing. Update as usual. |
+| Yes, and you trust that service and everyone who could change it | Update on the server, then replace both. |
+| Yes, and you don't fully trust one of them | Treat the server as compromised. Set up a new one, and change the passwords, tokens and keys Pyo held. Replacing these two isn't enough. |
+
+Your services keep running during these steps, and the dashboard keeps answering:
+
+1. If a service had port `8000`, update to 0.59.0 or later first. Run this on the server Pyo runs on, not **Update now** in the dashboard:
+
+   ```bash
+   curl -fsSL https://pyo.dev/install.sh | bash
+   ```
+
+2. Make a new install key on the same server. The old one stops working when the last command is done:
+
+   ```bash
+   sudo sh -c 'umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n" > /etc/pyo/bootstrap-key'
+   sudo k3s kubectl -n pyo-system create secret generic pyo-bootstrap \
+     --from-file=key=/etc/pyo/bootstrap-key --dry-run=client -o yaml |
+     sudo k3s kubectl apply -f -
+   sudo k3s kubectl -n pyo-system rollout restart deployment/pyo deployment/pyo-worker
+   sudo k3s kubectl -n pyo-system rollout status deployment/pyo
+   ```
+
+3. Open that cluster's **Settings** tab and choose **Rotate token**. The old token stops working right away.
+4. Run the command it shows on the same server. The agent is cut off until the command is done, and deployments wait. That's usually under a minute.
 
 ## What to keep in mind
 

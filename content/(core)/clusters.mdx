@@ -94,7 +94,9 @@ After some updates, a cluster shows **Update needed** until you run this command
 
 ## Reconnecting
 
-Rotating a cluster's token from its **Settings** tab stops the current token from working. Run the new command to reconnect the agent.
+**Rotate token** on a cluster's **Settings** tab stops the current token from working right away. Run the new command to reconnect the agent. Until then your services keep running, and deployments wait.
+
+On the cluster Pyo runs on, run the command on the server Pyo runs on. It works without Tailscale. To replace that server's install key too, see [Securing Pyo](/docs/securing-pyo#replacing-the-install-key-and-agent-token).
 
 ## Disconnecting
 
