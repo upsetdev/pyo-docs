@@ -7,7 +7,7 @@
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
     },
-    "version": "0.58.0"
+    "version": "0.59.0"
   },
   "servers": [
     {
@@ -1551,7 +1551,7 @@
           "Observability"
         ],
         "summary": "Service connections",
-        "description": "Connections to a service's public TCP and UDP ports through the\ngateway: per port, over time, by country and outcome (\"ok\", \"blocked\" by an\nIP rule, \"limited\" by the connection limit, \"unreachable\" when the service\ndidn't answer), and the latest 50. A connection is counted when it\ncloses (a UDP exchange after a minute without packets). Ports that bypass\nthe gateway aren't counted.\n\nAPI key access: **read**.",
+        "description": "Connections to a service's public TCP and UDP ports through the\ngateway: per port, over time, by country and outcome (\"ok\", \"blocked\" by an\nIP rule, \"limited\" by the connection limit, \"unreachable\" when the service\ndidn't answer), and the latest 50. A connection is counted when it\ncloses (a UDP exchange after a minute without packets). Ports that bypass\nthe gateway aren't counted. `port` and `protocol` narrow everything but\n`ports`, which always lists every port.\n\nAPI key access: **read**.",
         "operationId": "getServiceConnections",
         "parameters": [
           {
@@ -1567,6 +1567,26 @@
             "name": "range",
             "in": "query",
             "description": "\"1h\", \"24h\", \"7d\" (the default) or \"30d\".",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "port",
+            "in": "query",
+            "description": "Only this public port.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "protocol",
+            "in": "query",
+            "description": "Only \"TCP\" or \"UDP\".",
             "required": false,
             "schema": {
               "type": "string"
@@ -7585,6 +7605,27 @@
           "Integrations"
         ]
       },
+      "Choice": {
+        "type": "object",
+        "description": "The setting as an operation takes it.",
+        "required": [
+          "server"
+        ],
+        "properties": {
+          "server": {
+            "type": "string",
+            "description": "The server its outbound traffic leaves from, by name."
+          },
+          "backup": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The server that takes over while that one can't be reached. Without one, outbound traffic stops until it's back."
+          }
+        },
+        "additionalProperties": false
+      },
       "CompleteUpload": {
         "type": "object",
         "description": "The end of an upload in parts.",
@@ -8663,7 +8704,7 @@
           },
           "service": {
             "type": "object",
-            "description": "The service, as in the snapshot's services: id (`svc_…`), projectId, clusterId, name, source, ports, env and the rest.\nA template's service records where it came from in `source`: `templateVersion`, `appVersion`, `images` (each Compose service's image, `repository:tag@digest`, by name) and `fields` (the deploy form's values, with a secret one only as `{\"secret\": true, \"set\": …, \"env\": …}`). Saves keep them. Responses add `customized` when its image is no longer the template's.\nIts ports: `name`, `containerPort`, `protocol` (\"HTTP\", \"TCP\" or \"UDP\"), `exposure` (\"internal\", \"http\" for a website, \"nodeport\", or \"loadbalancer\" for a public TCP or UDP port) and `publicPort`.\nA public TCP or UDP port goes through the gateway unless `proxy` is false. Then, for TCP only, it can have `ipFilter` (`{\"mode\": \"allow\" or \"deny\", \"cidrs\": [...]}`), `connectionLimit` (open connections on the port, from everyone together), `sendProxyProtocol` (\"V1\" or \"V2\", to the service) and `acceptProxyProtocol` (read the visitor's address from a header sent by a load balancer in front, while connections without one still work). Ports 22, 53, 80, 443 and a few others can't be public. Each public port belongs to one service on its cluster.\nIts `healthCheck`, which says when a replica is ready: `type` (\"http\" for a request to `path` on `port` answered with 2xx or 3xx, \"tcp\" for `port` accepting connections, \"exec\" to run `command`, or \"none\" so deploys don't wait for it), `initialDelaySeconds` (the start period: the check runs from the start, failures in this time don't count, and the replica is ready at the first pass) and `periodSeconds`. With `auto` (\"default\" or \"static\") Pyo picks it from what each build finds: a static site or single-page app gets an HTTP check of `/`. A check without `auto` is kept as it is.\nA Git `source` has `buildArgs` (`[{\"key\": …, \"value\": …}]`), used by its next build: Dockerfile build arguments, or Railpack settings such as `RAILPACK_BUILD_CMD`. They can end up in the image, so no secrets.\nIts `serveAs`, for a build Pyo detects as a static site: \"static\" (the default) serves the build's output as static files from the cluster's shared static server, \"service\" runs it as a service of its own. Takes effect with the next deploy.\nIts `domains`: `id`, `hostname`, `portName` (the HTTP port it routes to), `tlsMode`, `redirectHttps`, and its rules in Pyo Gateway. `redirects` (at most 15): `[{\"path\": \"/old\", \"toHost\": …, \"toPath\": \"/new\", \"status\": 301 or 302, \"keepPath\": true}]`, each sending requests under `path` to another hostname or path, query kept. A domain without a `portName` only redirects, with a redirect of \"/\" (like www.example.com to example.com). `headers`: `{\"response\": {\"set\": [{\"name\": …, \"value\": …}], \"remove\": [names]}, \"request\": {…}}`, at most 16 per list. Hop-by-hop headers, `Host`, `X-Forwarded-*`, `X-Real-Ip`, `X-Envoy-*`, `Cf-*` and `X-Pyo-*` can't be changed. `path` (like \"/api\") routes only that path of the hostname, and `stripPrefix` sends it to the service without the prefix: services of one team on one cluster can share a hostname by path, and the longest path wins. The first entry for a hostname holds it (its DNS record, certificate, tunnel, redirects and HTTPS settings). The others show `\"primary\": false` and follow it. Rules go live in place.\nIts `placement`, where it runs: `{\"servers\": [...], \"tags\": [...]}` runs it only on the servers named and on every server with one of the tags, tagged now or later. Absent or null: any server of its cluster. A service with a volume keeps its volume's server, and one with a GPU needs a GPU server. A change goes live without a deploy. The older `serverTags` is read as its tags."
+            "description": "The service, as in the snapshot's services: id (`svc_…`), projectId, clusterId, name, source, ports, env and the rest.\nA template's service records where it came from in `source`: `templateVersion`, `appVersion`, `images` (each Compose service's image, `repository:tag@digest`, by name) and `fields` (the deploy form's values, with a secret one only as `{\"secret\": true, \"set\": …, \"env\": …}`). Saves keep them. Responses add `customized` when its image is no longer the template's.\nIts ports: `name`, `containerPort`, `protocol` (\"HTTP\", \"TCP\" or \"UDP\"), `exposure` (\"internal\", \"http\" for a website, \"nodeport\", or \"loadbalancer\" for a public TCP or UDP port) and `publicPort`. Each `containerPort` is listed once per protocol, and \"HTTP\" counts as TCP.\nA public TCP or UDP port goes through the gateway unless `proxy` is false. Then, for TCP only, it can have `ipFilter` (`{\"mode\": \"allow\" or \"deny\", \"cidrs\": [...]}`), `connectionLimit` (open connections on the port, from everyone together), `sendProxyProtocol` (\"V1\" or \"V2\", to the service) and `acceptProxyProtocol` (read the visitor's address from a header sent by a load balancer in front, while connections without one still work). Ports 22, 53, 80, 443 and a few others can't be public. Each public port belongs to one service on its cluster.\nIts `healthCheck`, which says when a replica is ready: `type` (\"http\" for a request to `path` on `port` answered with 2xx or 3xx, \"tcp\" for `port` accepting connections, \"exec\" to run `command`, or \"none\" so deploys don't wait for it), `initialDelaySeconds` (the start period: the check runs from the start, failures in this time don't count, and the replica is ready at the first pass) and `periodSeconds`. With `auto` (\"default\" or \"static\") Pyo picks it from what each build finds: a static site or single-page app gets an HTTP check of `/`. A check without `auto` is kept as it is.\nA Git `source` has `buildArgs` (`[{\"key\": …, \"value\": …}]`), used by its next build: Dockerfile build arguments, or Railpack settings such as `RAILPACK_BUILD_CMD`. They can end up in the image, so no secrets.\nIts `serveAs`, for a build Pyo detects as a static site: \"static\" (the default) serves the build's output as static files from the cluster's shared static server, \"service\" runs it as a service of its own. Takes effect with the next deploy.\nIts `domains`: `id`, `hostname`, `portName` (the HTTP port it routes to), `tlsMode`, `redirectHttps`, and its rules in Pyo Gateway. `redirects` (at most 15): `[{\"path\": \"/old\", \"toHost\": …, \"toPath\": \"/new\", \"status\": 301 or 302, \"keepPath\": true}]`, each sending requests under `path` to another hostname or path, query kept. A domain without a `portName` only redirects, with a redirect of \"/\" (like www.example.com to example.com). `headers`: `{\"response\": {\"set\": [{\"name\": …, \"value\": …}], \"remove\": [names]}, \"request\": {…}}`, at most 16 per list. Hop-by-hop headers, `Host`, `X-Forwarded-*`, `X-Real-Ip`, `X-Envoy-*`, `Cf-*` and `X-Pyo-*` can't be changed. `path` (like \"/api\") routes only that path of the hostname, and `stripPrefix` sends it to the service without the prefix: services of one team on one cluster can share a hostname by path, and the longest path wins. The first entry for a hostname holds it (its DNS record, certificate, tunnel, redirects and HTTPS settings). The others show `\"primary\": false` and follow it. Rules go live in place.\nIts `placement`, where it runs: `{\"servers\": [...], \"tags\": [...]}` runs it only on the servers named and on every server with one of the tags, tagged now or later. Absent or null: any server of its cluster. A service with a volume keeps its volume's server, and one with a GPU needs a GPU server. A change goes live without a deploy. The older `serverTags` is read as its tags. Its `outbound`, `{\"server\": \"...\", \"backup\": \"...\"}`: the server its outbound traffic leaves from (`setServiceOutbound`), which owners and admins change."
           },
           "deploymentId": {
             "type": "string",
@@ -10516,6 +10557,9 @@
             "$ref": "#/components/schemas/SetServiceBehindCdnOp"
           },
           {
+            "$ref": "#/components/schemas/SetServiceOutboundOp"
+          },
+          {
             "$ref": "#/components/schemas/AddWafRuleOp"
           },
           {
@@ -10912,6 +10956,7 @@
             "setServerSchedulable": "#/components/schemas/SetServerSchedulableOp",
             "setServerTags": "#/components/schemas/SetServerTagsOp",
             "setServiceBehindCdn": "#/components/schemas/SetServiceBehindCdnOp",
+            "setServiceOutbound": "#/components/schemas/SetServiceOutboundOp",
             "setServiceWaf": "#/components/schemas/SetServiceWafOp",
             "setSplit": "#/components/schemas/SetSplitOp",
             "setTeamBackupSelection": "#/components/schemas/SetTeamBackupSelectionOp",
@@ -13180,7 +13225,7 @@
           },
           "service": {
             "type": "object",
-            "description": "The whole service, as in the snapshot.\nIts ports: `name`, `containerPort`, `protocol` (\"HTTP\", \"TCP\" or \"UDP\"), `exposure` (\"internal\", \"http\" for a website, \"nodeport\", or \"loadbalancer\" for a public TCP or UDP port) and `publicPort`.\nA public TCP or UDP port goes through the gateway unless `proxy` is false. Then, for TCP only, it can have `ipFilter` (`{\"mode\": \"allow\" or \"deny\", \"cidrs\": [...]}`), `connectionLimit` (open connections on the port, from everyone together), `sendProxyProtocol` (\"V1\" or \"V2\", to the service) and `acceptProxyProtocol` (read the visitor's address from a header sent by a load balancer in front, while connections without one still work). Ports 22, 53, 80, 443 and a few others can't be public. Each public port belongs to one service on its cluster.\nIts `healthCheck`, which says when a replica is ready: `type` (\"http\" for a request to `path` on `port` answered with 2xx or 3xx, \"tcp\" for `port` accepting connections, \"exec\" to run `command`, or \"none\" so deploys don't wait for it), `initialDelaySeconds` (the start period: the check runs from the start, failures in this time don't count, and the replica is ready at the first pass) and `periodSeconds`. With `auto` (\"default\" or \"static\") Pyo picks it from what each build finds: a static site or single-page app gets an HTTP check of `/`. A check without `auto` is kept as it is.\nA Git `source` has `buildArgs` (`[{\"key\": …, \"value\": …}]`), used by its next build: Dockerfile build arguments, or Railpack settings such as `RAILPACK_BUILD_CMD`. They can end up in the image, so no secrets.\nIts `serveAs`, for a build Pyo detects as a static site: \"static\" (the default) serves the build's output as static files from the cluster's shared static server, \"service\" runs it as a service of its own. Takes effect with the next deploy.\nIts `domains`: `id`, `hostname`, `portName` (the HTTP port it routes to), `tlsMode`, `redirectHttps`, and its rules in Pyo Gateway. `redirects` (at most 15): `[{\"path\": \"/old\", \"toHost\": …, \"toPath\": \"/new\", \"status\": 301 or 302, \"keepPath\": true}]`, each sending requests under `path` to another hostname or path, query kept. A domain without a `portName` only redirects, with a redirect of \"/\" (like www.example.com to example.com). `headers`: `{\"response\": {\"set\": [{\"name\": …, \"value\": …}], \"remove\": [names]}, \"request\": {…}}`, at most 16 per list. Hop-by-hop headers, `Host`, `X-Forwarded-*`, `X-Real-Ip`, `X-Envoy-*`, `Cf-*` and `X-Pyo-*` can't be changed. `path` (like \"/api\") routes only that path of the hostname, and `stripPrefix` sends it to the service without the prefix: services of one team on one cluster can share a hostname by path, and the longest path wins. The first entry for a hostname holds it (its DNS record, certificate, tunnel, redirects and HTTPS settings). The others show `\"primary\": false` and follow it. Rules go live in place.\nIts `placement`, where it runs: `{\"servers\": [...], \"tags\": [...]}` runs it only on the servers named and on every server with one of the tags, tagged now or later. Absent or null: any server of its cluster. A service with a volume keeps its volume's server, and one with a GPU needs a GPU server. A change goes live without a deploy. The older `serverTags` is read as its tags."
+            "description": "The whole service, as in the snapshot.\nIts ports: `name`, `containerPort`, `protocol` (\"HTTP\", \"TCP\" or \"UDP\"), `exposure` (\"internal\", \"http\" for a website, \"nodeport\", or \"loadbalancer\" for a public TCP or UDP port) and `publicPort`. Each `containerPort` is listed once per protocol, and \"HTTP\" counts as TCP.\nA public TCP or UDP port goes through the gateway unless `proxy` is false. Then, for TCP only, it can have `ipFilter` (`{\"mode\": \"allow\" or \"deny\", \"cidrs\": [...]}`), `connectionLimit` (open connections on the port, from everyone together), `sendProxyProtocol` (\"V1\" or \"V2\", to the service) and `acceptProxyProtocol` (read the visitor's address from a header sent by a load balancer in front, while connections without one still work). Ports 22, 53, 80, 443 and a few others can't be public. Each public port belongs to one service on its cluster.\nIts `healthCheck`, which says when a replica is ready: `type` (\"http\" for a request to `path` on `port` answered with 2xx or 3xx, \"tcp\" for `port` accepting connections, \"exec\" to run `command`, or \"none\" so deploys don't wait for it), `initialDelaySeconds` (the start period: the check runs from the start, failures in this time don't count, and the replica is ready at the first pass) and `periodSeconds`. With `auto` (\"default\" or \"static\") Pyo picks it from what each build finds: a static site or single-page app gets an HTTP check of `/`. A check without `auto` is kept as it is.\nA Git `source` has `buildArgs` (`[{\"key\": …, \"value\": …}]`), used by its next build: Dockerfile build arguments, or Railpack settings such as `RAILPACK_BUILD_CMD`. They can end up in the image, so no secrets.\nIts `serveAs`, for a build Pyo detects as a static site: \"static\" (the default) serves the build's output as static files from the cluster's shared static server, \"service\" runs it as a service of its own. Takes effect with the next deploy.\nIts `domains`: `id`, `hostname`, `portName` (the HTTP port it routes to), `tlsMode`, `redirectHttps`, and its rules in Pyo Gateway. `redirects` (at most 15): `[{\"path\": \"/old\", \"toHost\": …, \"toPath\": \"/new\", \"status\": 301 or 302, \"keepPath\": true}]`, each sending requests under `path` to another hostname or path, query kept. A domain without a `portName` only redirects, with a redirect of \"/\" (like www.example.com to example.com). `headers`: `{\"response\": {\"set\": [{\"name\": …, \"value\": …}], \"remove\": [names]}, \"request\": {…}}`, at most 16 per list. Hop-by-hop headers, `Host`, `X-Forwarded-*`, `X-Real-Ip`, `X-Envoy-*`, `Cf-*` and `X-Pyo-*` can't be changed. `path` (like \"/api\") routes only that path of the hostname, and `stripPrefix` sends it to the service without the prefix: services of one team on one cluster can share a hostname by path, and the longest path wins. The first entry for a hostname holds it (its DNS record, certificate, tunnel, redirects and HTTPS settings). The others show `\"primary\": false` and follow it. Rules go live in place.\nIts `placement`, where it runs: `{\"servers\": [...], \"tags\": [...]}` runs it only on the servers named and on every server with one of the tags, tagged now or later. Absent or null: any server of its cluster. A service with a volume keeps its volume's server, and one with a GPU needs a GPU server. A change goes live without a deploy. The older `serverTags` is read as its tags. Its `outbound`, `{\"server\": \"...\", \"backup\": \"...\"}`: the server its outbound traffic leaves from (`setServiceOutbound`), which owners and admins change."
           },
           "deploymentId": {
             "type": [
@@ -14399,6 +14444,50 @@
         "x-pyo-access": "full",
         "x-tags": [
           "Firewall"
+        ]
+      },
+      "SetServiceOutboundOp": {
+        "type": "object",
+        "title": "Set service outbound",
+        "description": "Choose the server a service's outbound traffic leaves from, so what it calls sees that server's IP address. Null: each replica's own server. The servers are of the service's cluster and online. It changes in place, without a deploy: turning it on or off replaces the replicas one at a time, and another server cuts open outbound connections. While neither the server nor the backup can be reached, outbound traffic stops, and never leaves from another server. Its previews and cron jobs follow. Team owners and admins.\n\nAPI key access: **full**.",
+        "required": [
+          "op",
+          "serviceId"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "setServiceOutbound"
+            ]
+          },
+          "serviceId": {
+            "type": "string"
+          },
+          "outbound": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ]
+          }
+        },
+        "example": {
+          "op": "setServiceOutbound",
+          "serviceId": "svc_8kq2x7ad"
+        },
+        "examples": [
+          {
+            "op": "setServiceOutbound",
+            "serviceId": "svc_8kq2x7ad"
+          }
+        ],
+        "x-pyo-access": "full",
+        "x-tags": [
+          "Services"
         ]
       },
       "SetServiceWafOp": {
