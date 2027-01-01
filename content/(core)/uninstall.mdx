@@ -60,7 +60,7 @@ sudo rm /etc/apparmor.d/cri-containerd.apparmor.d
 This removes everything Pyo put into a cluster and leaves the cluster itself, with k3s, running.
 
 1. In Pyo, delete or move the cluster's services. Pyo only removes a cluster with no services left.
-2. On the cluster's **Settings** tab, choose **Remove cluster**. This deletes nothing on the cluster.
+2. On the cluster's **Settings** page, choose **Remove cluster**. This deletes nothing on the cluster.
 3. On the cluster's first server, run:
 
    ```bash
@@ -97,7 +97,7 @@ sudo k3s kubectl delete pv <name> …
 sudo rm -rf <directory>   # on the server it's on
 ```
 
-With `--keep-data`, run it before you remove the cluster in Pyo. Your services stay on the cluster, and it shows as unreachable. After 10 minutes, choose **Remove anyway** on its **Settings** tab. Pyo then forgets the cluster, its services, databases and volumes, and leaves everything on the cluster as it is.
+With `--keep-data`, run it before you remove the cluster in Pyo. Your services stay on the cluster, and it shows as unreachable. After 10 minutes, choose **Remove anyway** on its **Settings** page. Pyo then forgets the cluster, its services, databases and volumes, and leaves everything on the cluster as it is.
 
 On the server it uses k3s's `kubectl`. To run it from another Linux machine against any cluster, install `pyo-server` there, then run it with `KUBECONFIG` set and without `sudo`:
 

@@ -5,13 +5,13 @@ description: A temporary copy of a service for each pull request.
 
 A preview is a temporary copy of a service, built from a pull request. Open a pull request on GitHub or a merge request on GitLab, and Pyo deploys its latest commit to the same cluster and project. Each push deploys it again. Pyo removes it when the pull request is closed or merged.
 
-A preview is named after the service and the pull request, like `web-pr-42`. It has its own deployments and logs. Previews don't show in the project's list of services. Open them from the service's **Previews** tab.
+A preview is named after the service and the pull request, like `web-pr-42`. It has its own deployments and logs. Previews don't show in the project's list of services. Open them from the service's **Previews** page.
 
 Previews work for services from Git, through the [GitHub App](/docs/github) or a [GitLab connection](/docs/gitlab). A standalone [cron job](/docs/deploy/cron-jobs) can't have previews.
 
 ## Turn them on
 
-Open the service's **Previews** tab and turn on previews. The settings:
+Open the service's **Previews** page and turn on previews. The settings:
 
 | Setting | What it does |
 | --- | --- |
@@ -23,7 +23,7 @@ Open the service's **Previews** tab and turn on previews. The settings:
 | **Copy secret variables** | Gives previews the service's secret variables. Off by default. |
 | **Variables** | Variables for previews only. They replace the service's variable with the same name, or add a new one. They can be secret. |
 
-The tab also lists the service's previews with their status: waiting, building, ready, failed or removing. **Redeploy** deploys a pull request's latest commit again. It also starts a waiting or failed preview when there's room. **Delete** removes a preview now. The next push brings it back.
+The page also lists the service's previews with their status: waiting, building, ready, failed or removing. **Redeploy** deploys a pull request's latest commit again. It also starts a waiting or failed preview when there's room. **Delete** removes a preview now. The next push brings it back.
 
 ## What a preview gets
 
@@ -59,7 +59,7 @@ Long names are shortened with a short hash, so each part of the URL stays within
 
 ### Preview domain
 
-An admin sets a cluster's preview domain on its **Networking** tab. A preview domain belongs to one cluster, since its wildcard record points at that cluster.
+An admin sets a cluster's preview domain on its **Networking** page. A preview domain belongs to one cluster, since its wildcard record points at that cluster.
 
 - With [Cloudflare connected](/docs/cloudflare) and covering the domain, Pyo creates the wildcard record, like `*.preview.example.com`, and gets a wildcard certificate. It renews the certificate before it runs out.
 - Without it, add the wildcard record yourself. Pyo shows the record to add. Each preview then gets its own certificate.

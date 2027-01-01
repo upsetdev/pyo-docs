@@ -7,14 +7,14 @@ Without a volume, a service's files are lost on restart or deploy. A volume keep
 
 ## Add a volume
 
-Open the service's **Settings** tab, then **Volumes**, and give it a name, a <Term tip="The folder inside your service where the volume's files appear, like /data.">mount path</Term> and a size from 1 to 1000 GB. Deploy to create and mount it.
+Open the service's **Volumes** page and give the volume a name, a <Term tip="The folder inside your service where the volume's files appear, like /data.">mount path</Term> and a size from 1 to 1000 GB. Deploy to create and mount it.
 
 ## Where volumes are listed
 
 - **Clusters → Volumes** lists all of the team's volumes. Filter them by cluster, and by **All**, **Attached** or **Not attached**.
-- A project's **Settings → Volumes** lists that project's volumes.
-- A service's **Settings → Resources** lists the volumes it mounts.
-- A cluster's **Storage** tab lists the volumes on that cluster.
+- A project's **Volumes** page lists that project's volumes.
+- A service's **Volumes** page lists the volumes it mounts.
+- A cluster's **Storage** page lists the volumes on that cluster.
 
 Each volume's **…** menu has what you can do with it:
 
@@ -59,11 +59,11 @@ Delete a detached volume from its **…** menu, by typing its name. This deletes
 
 The volume shows as deleting until its cluster confirms it's gone. If a service still uses it because it hasn't been deployed since the volume was detached, the volume waits until that service is deployed.
 
-A cluster's **Storage** tab also lists volumes on it that aren't in Pyo, under **Not in Pyo**. Pyo never deletes them on its own, but you can delete them there.
+A cluster's **Storage** page also lists volumes on it that aren't in Pyo, under **Not in Pyo**. Pyo never deletes them on its own, but you can delete them there.
 
 ## Storage classes
 
-Whether data can move to another server depends on the storage class. With the default `local-path`, a volume lives on one server, so it doesn't survive losing that server. You can see each cluster's volumes and storage classes on its **Storage** tab.
+Whether data can move to another server depends on the storage class. With the default `local-path`, a volume lives on one server, so it doesn't survive losing that server. You can see each cluster's volumes and storage classes on its **Storage** page.
 
 The space a volume uses is shown while a service mounts it, for storage classes that give each volume its own disk. A `local-path` volume is a folder on the server's disk with no size limit of its own, so its use isn't shown. Check the server's disk use instead.
 

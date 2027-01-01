@@ -5,11 +5,11 @@ description: Inspect a service's website requests for common attacks, and add yo
 
 The web application firewall, or <Term tip="A filter that reads each web request and stops ones that look like attacks, such as SQL injection or cross-site scripting.">WAF</Term>, inspects requests to your websites. It runs the [OWASP Core Rule Set](https://coreruleset.org) with [Coraza](https://coraza.io) beside [Pyo Gateway](/docs/gateway), plus custom rules you write.
 
-Where the [firewall](/docs/firewall) decides who may reach a service, the WAF looks at what each request contains. Both live on the service's **Firewall** tab: the firewall under **Access**, the WAF under **Web Application Firewall**.
+Where the [firewall](/docs/firewall) decides who may reach a service, the WAF looks at what each request contains. Both live on the service's **Firewall** page: the firewall under **Access**, the WAF under **Web Application Firewall**.
 
 ## Turn it on for a service
 
-The WAF is built into Pyo and set per service. It's off for new services. Open the service's **Firewall** tab and turn on the switch under **Web Application Firewall**, or pick a **Mode**. It applies to all the service's domains. Developers can change it.
+The WAF is built into Pyo and set per service. It's off for new services. Open the service's **Firewall** page and turn on the switch under **Web Application Firewall**, or pick a **Mode**. It applies to all the service's domains. Developers can change it.
 
 - **Off:** requests aren't checked, and custom rules don't run.
 - **Log only:** matching requests go through and show up as findings.
@@ -57,7 +57,7 @@ Each service holds up to 50 rules of up to 10 conditions. The list shows each ru
 
 ## Findings
 
-Under **Analytics**, the service's **Firewall** tab shows what the WAF found, together with what the firewall turned away. Pick the last 24 hours, 7 days or 30 days. You see blocked and logged requests over time, and the top rules, countries, addresses and paths. The latest requests show when each came, its address and country, the request, whether it was **Blocked**, **Logged** or **Allowed**, and the rules that matched. Custom rules show by name.
+Under **Analytics**, the service's **Firewall** page shows what the WAF found, together with what the firewall turned away. Pick the last 24 hours, 7 days or 30 days. You see blocked and logged requests over time, and the top rules, countries, addresses and paths. The latest requests show when each came, its address and country, the request, whether it was **Blocked**, **Logged** or **Allowed**, and the rules that matched. Custom rules show by name.
 
 ## What it inspects
 
