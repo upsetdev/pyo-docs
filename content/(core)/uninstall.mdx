@@ -80,6 +80,8 @@ It lists what it will remove, and asks you to type `yes`. It stops the agent fir
 | cert-manager, if Pyo installed it and nothing else uses it | `cert-manager` |
 | Join tokens, the GPU device plugin and a DNS disruption budget | Pyo's own objects in `kube-system` |
 
+If services use an [outbound server](/docs/outbound-server), keep all servers on while this runs. It clears their routes on each server, which can take several minutes. If one is off, it names that server. Restart it to clear its routes.
+
 It only deletes objects Pyo made, found by their names and Pyo's labels. Other namespaces, the Gateway API and k3s's own components stay. A volume with a `Retain` policy keeps its data on the server's disk. It lists those with their paths. Run on the server, it also removes [automatic updates](/docs/cloud/agent-updates) when they're set up there.
 
 | Option | What it does |

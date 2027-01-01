@@ -27,7 +27,9 @@ When something is missing, the setting is disabled and says why.
 
 Turning it on or off replaces the service's replicas one at a time, without a deploy. A service with a [single-writer volume](/docs/volumes) restarts. A new replica starts once its route is in place, so it never uses another server's IP first.
 
-Changing the server later takes about 10 seconds. The replicas keep running, but their open outbound connections are cut.
+Changing the server later takes 10 to 20 seconds. The replicas keep running, but their open outbound connections are cut.
+
+Traffic passes through the server you choose, so large downloads and uploads can be slower. Pick one close to the service's replicas.
 
 To go back, pick **Same server**.
 
